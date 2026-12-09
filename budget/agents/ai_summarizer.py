@@ -94,7 +94,7 @@ def generate_monthly_summary(month: int, year: int) -> str:
 """
 
     with trace("monthly_summary", metadata={"month": month, "year": year}):
-        result = Runner.run_sync(_agent, prompt)
+        result = Runner.run_sync(_agent, prompt, run_config=_config.new_run_config())
 
     _config.log_cost(result, "summarize")
     return result.final_output  # markdown string
