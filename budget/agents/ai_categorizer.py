@@ -177,7 +177,7 @@ def categorize_transaction(description: str, amount: float, source: str) -> Cate
     )
     messages = [*_FEW_SHOT_MESSAGES, {"role": "user", "content": user_message}]
     with trace("categorize_transaction", metadata={"description": description}):
-        result = Runner.run_sync(_agent, messages)
+        result = Runner.run_sync(_agent, messages, run_config=_config.new_run_config())
     _config.log_cost(result, "categorize")
     return result.final_output
 

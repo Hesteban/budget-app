@@ -1,27 +1,40 @@
 """
-Shared LLM configuration for all agents: OpenCode Zen backend + cost logging.
+Shared LLM configuration for all agents: OpenCode Go backend + cost logging.
 
-Importing this module points the OpenAI Agents SDK at Zen's Responses API
-(https://opencode.ai/zen/v1) instead of api.openai.com. Zen bills pure
-pay-as-you-go (auto-reload $20 when balance < $5) — no expiring prepaid credits.
+Importing this module points the OpenAI Agents SDK at Go's Responses API
+(https://opencode.ai/inference/go/openai/v1) instead of api.openai.com.
+Go uses a monthly subscription with usage allowances.
 
 Set OPENAI_BASE_URL / OPENAI_API_KEY in the environment to override.
 """
 from __future__ import annotations
 
 import os
+from uuid import uuid4
 
-from agents import set_tracing_disabled
+from agents import ModelSettings, RunConfig, set_tracing_disabled
 
-os.environ.setdefault("OPENAI_BASE_URL", "https://opencode.ai/zen/v1")
+os.environ.setdefault("OPENAI_BASE_URL", "https://opencode.ai/inference/go/openai/v1")
 set_tracing_disabled(True)  # traces would go to OpenAI's platform, which we no longer use
 
-MODEL = "gpt-5.4-nano"
+MODEL = "gpt-6-luna"
 
-# Zen prices for gpt-5.4-nano, $ per 1M tokens — https://opencode.ai/docs/zen
-# ponytail: cached-token discount ($0.02/1M) ignored, cost is an estimate
-PRICE_INPUT = 0.20
-PRICE_OUTPUT = 1.25
+# Go prices for gpt-6-luna, $ per 1M tokens — https://opencode.ai/docs/console/go
+# ponytail: cached-token discounts ignored; this estimates allowance usage, not extra billing
+PRICE_INPUT = 0.10
+PRICE_OUTPUT = 0.50
+
+
+def new_run_config() -> RunConfig:
+    """Return the routing headers Go requires, with one session ID per agent run."""
+    return RunConfig(
+        model_settings=ModelSettings(
+            extra_headers={
+                "x-opencode-session": str(uuid4()),
+                "User-Agent": "budget-tracker/1.0",
+            }
+        )
+    )
 
 
 def log_cost(result, label: str) -> None:

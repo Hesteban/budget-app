@@ -13,6 +13,7 @@ import threading
 from collections.abc import Generator
 
 from agents import Agent, Runner, function_tool
+from agents.items import TResponseInputItem
 from openai.types.responses import ResponseTextDeltaEvent
 
 import budget.db as db
@@ -141,9 +142,11 @@ _agent = Agent(
 )
 
 
-async def _stream_to_queue(messages: list[dict], q: queue.Queue) -> None:
+async def _stream_to_queue(messages: list[TResponseInputItem], q: queue.Queue) -> None:
     try:
-        result = Runner.run_streamed(_agent, input=messages)
+        result = Runner.run_streamed(
+            _agent, input=messages, run_config=_config.new_run_config()
+        )
         async for event in result.stream_events():
             if (
                 event.type == "raw_response_event"
@@ -157,7 +160,7 @@ async def _stream_to_queue(messages: list[dict], q: queue.Queue) -> None:
         q.put(_SENTINEL)
 
 
-def stream_response(messages: list[dict]) -> Generator[str, None, None]:
+def stream_response(messages: list[TResponseInputItem]) -> Generator[str, None, None]:
     """Sync generator yielding text token deltas. Safe to pass directly to st.write_stream.
 
     Bridges async Runner.run_streamed to Streamlit's synchronous execution model
