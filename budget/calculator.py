@@ -66,17 +66,17 @@ def calculate_settlement(month: int, year: int) -> dict:
     fixed_expenses = db.get_fixed_expenses(year=year)
     direct_expenses = db.get_direct_expenses(year=year)
 
-    # --- Common transactions per user ---
+    # --- Common transactions per user (expenses net of refunds) ---
     laerke_common_tx = [
         t for t in transactions
-        if t["user"] == "Laerke" and t["category"] == "common" and t["amount"] < 0
+        if t["user"] == "Laerke" and t["category"] == "common"
     ]
     hector_common_tx = [
         t for t in transactions
-        if t["user"] == "Hector" and t["category"] == "common" and t["amount"] < 0
+        if t["user"] == "Hector" and t["category"] == "common"
     ]
-    laerke_common = sum(abs(t["amount"]) for t in laerke_common_tx)
-    hector_common = sum(abs(t["amount"]) for t in hector_common_tx)
+    laerke_common = sum(-t["amount"] for t in laerke_common_tx)
+    hector_common = sum(-t["amount"] for t in hector_common_tx)
 
     # --- Personal transactions per user ---
     # Exclude account-side card reconciliation rows — spending already captured

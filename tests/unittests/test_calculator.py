@@ -134,6 +134,53 @@ class TestCalculateSettlement:
         assert result_after["balance"] == pytest.approx(balance_before, abs=0.01)
 
 
+class TestCommonRefunds:
+    @pytest.mark.parametrize("refund_source", ["account", "card"])
+    def test_refund_reduces_net_common_and_settlement(self, refund_source: str) -> None:
+        r = FakeRepository()
+        r.upsert_transactions([
+            {
+                "user": "Laerke", "month": MONTH, "year": YEAR,
+                "date": "2026-03-01", "description": "Shared purchase",
+                "amount": -100.00, "source": "account", "category": "common",
+            },
+            {
+                "user": "Laerke", "month": MONTH, "year": YEAR,
+                "date": "2026-03-02", "description": "Shared refund",
+                "amount": 20.00, "source": refund_source, "category": "common",
+            },
+            {
+                "user": "Hector", "month": MONTH, "year": YEAR,
+                "date": "2026-03-03", "description": "Shared purchase",
+                "amount": -100.00, "source": "card", "category": "common",
+            },
+        ])
+
+        result = _run_calculator(r)
+
+        assert result["laerke_common"] == pytest.approx(80.00)
+        assert result["hector_common"] == pytest.approx(100.00)
+        assert result["fair_share"] == pytest.approx(90.00)
+        assert result["balance"] == pytest.approx(-10.00)
+        assert result["who_pays_whom"] == "Laerke pays Hector €10.00"
+
+    def test_refund_only_month_is_shared_as_credit(self) -> None:
+        r = FakeRepository()
+        r.upsert_transactions([{
+            "user": "Laerke", "month": MONTH, "year": YEAR,
+            "date": "2026-03-01", "description": "Refund for earlier purchase",
+            "amount": 30.00, "source": "account", "category": "common",
+        }])
+
+        result = _run_calculator(r)
+
+        assert result["laerke_common"] == pytest.approx(-30.00)
+        assert result["hector_common"] == pytest.approx(0.00)
+        assert result["fair_share"] == pytest.approx(-15.00)
+        assert result["balance"] == pytest.approx(-15.00)
+        assert result["who_pays_whom"] == "Laerke pays Hector €15.00"
+
+
 # ---------------------------------------------------------------------------
 # Tests — ensure_month_exists
 # ---------------------------------------------------------------------------
