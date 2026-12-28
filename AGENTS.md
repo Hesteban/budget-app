@@ -6,6 +6,16 @@ This file provides guidance to AI coding agents when working with code in this r
 
 A Streamlit-based shared expense tracker for two users (Laerke and Hector). It imports bank statements, categorizes transactions, calculates 50/50 settlements, and generates AI-powered monthly spending summaries using OpenAI Agents.
 
+## Documentation
+
+- `docs/README.md` — Documentation index and change-record workflow.
+- `docs/STANDARDS.md` — Proposed engineering standards; the uv and Ruff sections become active through their respective rollout changes. The setup commands below remain current until then.
+- `docs/SPEC.md` — Planned living product specification; it has not been created yet.
+- `docs/changes/<change-name>/` — Accepted change requirements and plans. Implemented plans are historical records, not current specifications.
+- `plans/` — Ignored local drafts only; never treat these files as authoritative project context.
+
+Update affected living documentation in the same PR as behavior, tooling, or workflow changes.
+
 ## Commands
 
 ### Setup

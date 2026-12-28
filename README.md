@@ -20,6 +20,12 @@ A Streamlit-based shared expense tracker for managing and settling transactions 
 - **AI:** OpenAI Agents SDK
 - **Data:** openpyxl, pandas
 
+## Documentation
+
+- [Documentation index](docs/README.md)
+- [Engineering standards](docs/STANDARDS.md) (proposed until the uv and Ruff rollouts are complete)
+- [Change records](docs/changes/) with requirements and implementation plans
+
 ## Setup
 
 ### Prerequisites
