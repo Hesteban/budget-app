@@ -10,7 +10,16 @@ data/
 # vscode
 .vscode/
 
+# opencode
+.opencode/
+.claude
+
 .playwright-mcp/
 
 # opencode
 opencode.json
+
+
+# plans and docs
+
+plans/
