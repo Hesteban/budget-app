@@ -1,6 +1,6 @@
 # uv Migration
 
-**Status:** Planned
+**Status:** Implemented
 
 ## Goal
 
