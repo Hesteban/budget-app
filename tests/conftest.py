@@ -7,6 +7,7 @@ account_xlsx_bytes   — in-memory .xlsx bytes in the bank "account" format
 multi_month_xlsx_bytes — in-memory .xlsx bytes spanning 3 months (bulk format)
 tradebank_csv_bytes  — in-memory .csv bytes in the TradeBank format
 """
+
 from __future__ import annotations
 
 import io
@@ -23,10 +24,10 @@ from tests.seed_data import (
     make_tx,
 )
 
-
 # ---------------------------------------------------------------------------
 # repo fixture
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture()
 def repo() -> FakeRepository:
@@ -51,6 +52,7 @@ def repo() -> FakeRepository:
 # account_xlsx_bytes fixture
 # ---------------------------------------------------------------------------
 
+
 @pytest.fixture()
 def account_xlsx_bytes() -> bytes:
     """
@@ -67,30 +69,70 @@ def account_xlsx_bytes() -> bytes:
         ws.append([""] * 5)
 
     # Row 11: column headers (account format)
-    ws.append([
-        "Fecha de operación",
-        "Fecha valor",
-        "Concepto",
-        "Importe",
-        "Divisa",
-        "Saldo",
-        "Nº mov",
-        "Oficina",
-    ])
+    ws.append(
+        [
+            "Fecha de operación",
+            "Fecha valor",
+            "Concepto",
+            "Importe",
+            "Divisa",
+            "Saldo",
+            "Nº mov",
+            "Oficina",
+        ]
+    )
 
     # March 2026 transactions (should all be parsed)
     march_rows = [
-        ("03/03/2026", "03/03/2026", "Supermercado",       "-62,50", "EUR", "1000,00", "1", "001"),
-        ("10/03/2026", "10/03/2026", "Farmacia",            "-18,90", "EUR",  "937,50", "2", "001"),
-        ("15/03/2026", "15/03/2026", "Spotify P42E567947",  "-9,99",  "EUR",  "927,51", "3", "001"),
-        ("20/03/2026", "20/03/2026", "Recibo luz",          "-95,20", "EUR", "1342,30", "4", "001"),
-        ("28/03/2026", "28/03/2026", "Restaurante",         "-44,00", "EUR", "1298,30", "5", "001"),
+        (
+            "03/03/2026",
+            "03/03/2026",
+            "Supermercado",
+            "-62,50",
+            "EUR",
+            "1000,00",
+            "1",
+            "001",
+        ),
+        ("10/03/2026", "10/03/2026", "Farmacia", "-18,90", "EUR", "937,50", "2", "001"),
+        (
+            "15/03/2026",
+            "15/03/2026",
+            "Spotify P42E567947",
+            "-9,99",
+            "EUR",
+            "927,51",
+            "3",
+            "001",
+        ),
+        (
+            "20/03/2026",
+            "20/03/2026",
+            "Recibo luz",
+            "-95,20",
+            "EUR",
+            "1342,30",
+            "4",
+            "001",
+        ),
+        (
+            "28/03/2026",
+            "28/03/2026",
+            "Restaurante",
+            "-44,00",
+            "EUR",
+            "1298,30",
+            "5",
+            "001",
+        ),
     ]
     for row in march_rows:
         ws.append(list(row))
 
     # February 2026 transaction — must be filtered out by parse_bank_file
-    ws.append(["15/02/2026", "15/02/2026", "Old bill", "-30,00", "EUR", "1268,30", "6", "001"])
+    ws.append(
+        ["15/02/2026", "15/02/2026", "Old bill", "-30,00", "EUR", "1268,30", "6", "001"]
+    )
 
     buf = io.BytesIO()
     wb.save(buf)
@@ -100,6 +142,7 @@ def account_xlsx_bytes() -> bytes:
 # ---------------------------------------------------------------------------
 # multi_month_xlsx_bytes fixture
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture()
 def multi_month_xlsx_bytes() -> bytes:
@@ -115,41 +158,133 @@ def multi_month_xlsx_bytes() -> bytes:
         ws.append([""] * 5)
 
     # Row 11: column headers (account format)
-    ws.append([
-        "Fecha de operación",
-        "Fecha valor",
-        "Concepto",
-        "Importe",
-        "Divisa",
-        "Saldo",
-        "Nº mov",
-        "Oficina",
-    ])
+    ws.append(
+        [
+            "Fecha de operación",
+            "Fecha valor",
+            "Concepto",
+            "Importe",
+            "Divisa",
+            "Saldo",
+            "Nº mov",
+            "Oficina",
+        ]
+    )
 
     # January 2026 (3 transactions)
     january_rows = [
-        ("05/01/2026", "05/01/2026", "New Year Groceries", "-45,50", "EUR", "2000,00", "1", "001"),
-        ("15/01/2026", "15/01/2026", "Electricity Jan",    "-72,00", "EUR", "1955,00", "2", "001"),
-        ("25/01/2026", "25/01/2026", "Restaurant",         "-38,75", "EUR", "1916,25", "3", "001"),
+        (
+            "05/01/2026",
+            "05/01/2026",
+            "New Year Groceries",
+            "-45,50",
+            "EUR",
+            "2000,00",
+            "1",
+            "001",
+        ),
+        (
+            "15/01/2026",
+            "15/01/2026",
+            "Electricity Jan",
+            "-72,00",
+            "EUR",
+            "1955,00",
+            "2",
+            "001",
+        ),
+        (
+            "25/01/2026",
+            "25/01/2026",
+            "Restaurant",
+            "-38,75",
+            "EUR",
+            "1916,25",
+            "3",
+            "001",
+        ),
     ]
     for row in january_rows:
         ws.append(list(row))
 
     # February 2026 (3 transactions)
     february_rows = [
-        ("08/02/2026", "08/02/2026", "Gym Membership",     "-50,00", "EUR", "1866,25", "4", "001"),
-        ("12/02/2026", "12/02/2026", "Groceries Feb",      "-65,30", "EUR", "1800,95", "5", "001"),
-        ("28/02/2026", "28/02/2026", "Utilities Feb",      "-88,50", "EUR", "1712,45", "6", "001"),
+        (
+            "08/02/2026",
+            "08/02/2026",
+            "Gym Membership",
+            "-50,00",
+            "EUR",
+            "1866,25",
+            "4",
+            "001",
+        ),
+        (
+            "12/02/2026",
+            "12/02/2026",
+            "Groceries Feb",
+            "-65,30",
+            "EUR",
+            "1800,95",
+            "5",
+            "001",
+        ),
+        (
+            "28/02/2026",
+            "28/02/2026",
+            "Utilities Feb",
+            "-88,50",
+            "EUR",
+            "1712,45",
+            "6",
+            "001",
+        ),
     ]
     for row in february_rows:
         ws.append(list(row))
 
     # March 2026 (4 transactions)
     march_rows = [
-        ("05/03/2026", "05/03/2026", "Groceries Mar",      "-52,20", "EUR", "1660,25", "7", "001"),
-        ("10/03/2026", "10/03/2026", "Pharmacy",           "-22,40", "EUR", "1637,85", "8", "001"),
-        ("18/03/2026", "18/03/2026", "Cinema tickets",     "-30,00", "EUR", "1607,85", "9", "001"),
-        ("28/03/2026", "28/03/2026", "Internet",           "-55,00", "EUR", "1552,85", "10", "001"),
+        (
+            "05/03/2026",
+            "05/03/2026",
+            "Groceries Mar",
+            "-52,20",
+            "EUR",
+            "1660,25",
+            "7",
+            "001",
+        ),
+        (
+            "10/03/2026",
+            "10/03/2026",
+            "Pharmacy",
+            "-22,40",
+            "EUR",
+            "1637,85",
+            "8",
+            "001",
+        ),
+        (
+            "18/03/2026",
+            "18/03/2026",
+            "Cinema tickets",
+            "-30,00",
+            "EUR",
+            "1607,85",
+            "9",
+            "001",
+        ),
+        (
+            "28/03/2026",
+            "28/03/2026",
+            "Internet",
+            "-55,00",
+            "EUR",
+            "1552,85",
+            "10",
+            "001",
+        ),
     ]
     for row in march_rows:
         ws.append(list(row))
@@ -162,6 +297,7 @@ def multi_month_xlsx_bytes() -> bytes:
 # ---------------------------------------------------------------------------
 # tradebank_csv_bytes fixture
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture()
 def tradebank_csv_bytes() -> bytes:

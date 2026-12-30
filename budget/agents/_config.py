@@ -7,6 +7,7 @@ Go uses a monthly subscription with usage allowances.
 
 Set OPENAI_BASE_URL / OPENAI_API_KEY in the environment to override.
 """
+
 from __future__ import annotations
 
 import os
@@ -15,7 +16,9 @@ from uuid import uuid4
 from agents import ModelSettings, RunConfig, set_tracing_disabled
 
 os.environ.setdefault("OPENAI_BASE_URL", "https://opencode.ai/inference/go/openai/v1")
-set_tracing_disabled(True)  # traces would go to OpenAI's platform, which we no longer use
+set_tracing_disabled(
+    True
+)  # traces would go to OpenAI's platform, which we no longer use
 
 MODEL = "gpt-6-luna"
 
@@ -41,4 +44,6 @@ def log_cost(result, label: str) -> None:
     """Print token usage and estimated $ cost for a finished Runner result."""
     u = result.context_wrapper.usage
     cost = (u.input_tokens * PRICE_INPUT + u.output_tokens * PRICE_OUTPUT) / 1_000_000
-    print(f"[llm-cost] {label}: {u.input_tokens} in / {u.output_tokens} out -> ${cost:.5f}")
+    print(
+        f"[llm-cost] {label}: {u.input_tokens} in / {u.output_tokens} out -> ${cost:.5f}"
+    )

@@ -14,6 +14,7 @@ Fixed expenses auto-carry: when a new month is opened (first upload for that
 month), copy all active fixed expenses from the most recent previous month
 that has data (or from the base fixed_expenses table).
 """
+
 from __future__ import annotations
 
 import re
@@ -27,8 +28,6 @@ _MCARD_RE = re.compile(r"REC\.MCARD\s+\d{2}/\d{2}/\d{4}", re.IGNORECASE)
 # Payroll description keywords (case-insensitive substring match on transaction description)
 _LAERKE_PAYROLL_KW = "MONKIMUN"
 _HECTOR_PAYROLL_KW = "TELFISA"
-
-
 
 
 def ensure_month_exists(month: int, year: int) -> None:
@@ -68,12 +67,10 @@ def calculate_settlement(month: int, year: int) -> dict:
 
     # --- Common transactions per user (expenses net of refunds) ---
     laerke_common_tx = [
-        t for t in transactions
-        if t["user"] == "Laerke" and t["category"] == "common"
+        t for t in transactions if t["user"] == "Laerke" and t["category"] == "common"
     ]
     hector_common_tx = [
-        t for t in transactions
-        if t["user"] == "Hector" and t["category"] == "common"
+        t for t in transactions if t["user"] == "Hector" and t["category"] == "common"
     ]
     laerke_common = sum(-t["amount"] for t in laerke_common_tx)
     hector_common = sum(-t["amount"] for t in hector_common_tx)
@@ -82,22 +79,36 @@ def calculate_settlement(month: int, year: int) -> dict:
     # Exclude account-side card reconciliation rows — spending already captured
     # on the card; the REC.MCARD entry is just the repayment transfer.
     laerke_personal_tx = [
-        t for t in transactions
+        t
+        for t in transactions
         if t["user"] == "Laerke"
         and t["category"] == "personal"
         and (
             # Expenses: any negative personal transaction except REC.MCARD account entries
-            (t["amount"] < 0 and not (t["source"] == "account" and _MCARD_RE.search(t["description"] or "")))
+            (
+                t["amount"] < 0
+                and not (
+                    t["source"] == "account"
+                    and _MCARD_RE.search(t["description"] or "")
+                )
+            )
             # Refunds: only card-source credits (account credits are income/transfers, not refunds)
             or (t["amount"] > 0 and t["source"] == "card")
         )
     ]
     hector_personal_tx = [
-        t for t in transactions
+        t
+        for t in transactions
         if t["user"] == "Hector"
         and t["category"] == "personal"
         and (
-            (t["amount"] < 0 and not (t["source"] == "account" and _MCARD_RE.search(t["description"] or "")))
+            (
+                t["amount"] < 0
+                and not (
+                    t["source"] == "account"
+                    and _MCARD_RE.search(t["description"] or "")
+                )
+            )
             or (t["amount"] > 0 and t["source"] == "card")
         )
     ]
@@ -106,25 +117,23 @@ def calculate_settlement(month: int, year: int) -> dict:
 
     # --- Active fixed expenses per user ---
     fixed_laerke = sum(
-        fe["amount"]
-        for fe in fixed_expenses
-        if fe["user"] == "Laerke" and fe["active"]
+        fe["amount"] for fe in fixed_expenses if fe["user"] == "Laerke" and fe["active"]
     )
     fixed_hector = sum(
-        fe["amount"]
-        for fe in fixed_expenses
-        if fe["user"] == "Hector" and fe["active"]
+        fe["amount"] for fe in fixed_expenses if fe["user"] == "Hector" and fe["active"]
     )
 
     # --- Income per user (payroll credits) ---
     laerke_income = sum(
-        t["amount"] for t in transactions
+        t["amount"]
+        for t in transactions
         if t["user"] == "Laerke"
         and _LAERKE_PAYROLL_KW in (t["description"] or "").upper()
         and t["amount"] > 0
     )
     hector_income = sum(
-        t["amount"] for t in transactions
+        t["amount"]
+        for t in transactions
         if t["user"] == "Hector"
         and _HECTOR_PAYROLL_KW in (t["description"] or "").upper()
         and t["amount"] > 0
@@ -147,9 +156,7 @@ def calculate_settlement(month: int, year: int) -> dict:
         who_pays_whom = "All settled ✓"
 
     # --- Direct expenses (shared household costs settled outside the app) ---
-    direct_per_person = (
-        sum(de["amount"] for de in direct_expenses if de["active"]) / 2
-    )
+    direct_per_person = sum(de["amount"] for de in direct_expenses if de["active"]) / 2
 
     laerke_savings = laerke_income - laerke_personal - fair_share - direct_per_person
     hector_savings = hector_income - hector_personal - fair_share - direct_per_person

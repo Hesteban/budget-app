@@ -6,11 +6,13 @@ Flow:
   2. User selects "I am Laerke" or "I am Héctor" → active_user set.
   3. Sidebar shows active user and navigation throughout.
 """
+
 import os
 
-from budget import calculator, db
 import bcrypt
 import streamlit as st
+
+from budget import calculator, db
 
 st.set_page_config(
     page_title="Budget App",
@@ -53,6 +55,7 @@ if os.getenv("APP_ENV") == "test" and not st.session_state["authenticated"]:
         YEAR,
         make_tx,
     )
+
     if not db.get_transactions(MONTH, YEAR):
         db.upsert_transactions([make_tx("Hector", tx) for tx in HECTOR_TRANSACTIONS])
         db.upsert_transactions([make_tx("Laerke", tx) for tx in LAERKE_TRANSACTIONS])
@@ -73,14 +76,14 @@ if not st.session_state["authenticated"]:
 
     with st.form("login_form"):
         password = st.text_input("Enter app password", type="password")
-        submitted = st.form_submit_button("Login", type="primary", use_container_width=True)
+        submitted = st.form_submit_button(
+            "Login", type="primary", use_container_width=True
+        )
 
     if submitted:
         stored_hash: str = st.secrets["auth"]["password_hash"]
         try:
-            match = bcrypt.checkpw(
-                password.encode(), stored_hash.encode()
-            )
+            match = bcrypt.checkpw(password.encode(), stored_hash.encode())
         except Exception:
             match = False
 
@@ -93,9 +96,7 @@ if not st.session_state["authenticated"]:
     st.stop()
 
 st.title("Budget App 💶")
-st.markdown(
-    f"**Date:** {__import__('datetime').date.today().strftime('%d %B %Y')}"
-)
+st.markdown(f"**Date:** {__import__('datetime').date.today().strftime('%d %B %Y')}")
 st.divider()
 
 st.subheader("Who are you?")
@@ -132,7 +133,6 @@ st.divider()
 st.subheader("📋 Quick overview")
 
 try:
-
     months = db.months_with_data()
     if not months:
         st.caption("No data yet. Upload your first bank file to get started.")
@@ -142,6 +142,7 @@ try:
         summary = db.get_monthly_summary(latest["month"], latest["year"])
         if summary:
             import calendar
+
             c1, c2, c3 = st.columns(3)
             c1.metric(
                 "Latest month",

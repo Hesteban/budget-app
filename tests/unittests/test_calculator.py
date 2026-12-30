@@ -6,6 +6,7 @@ the `repo` fixture (defined in conftest.py). The module-level db functions
 used by calculator.py are patched to delegate to the fixture's repo instance,
 so no Supabase connection is ever made.
 """
+
 from __future__ import annotations
 
 from unittest.mock import patch
@@ -16,38 +17,72 @@ from budget import calculator
 from budget.fake_repository import FakeRepository
 from tests.seed_data import MONTH, YEAR
 
-
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def _run_calculator(repo: FakeRepository) -> dict:
     """Patch db module-level functions to use the given repo, then calculate."""
     with (
-        patch("budget.calculator.db.get_transactions", side_effect=repo.get_transactions),
-        patch("budget.calculator.db.get_fixed_expenses", side_effect=repo.get_fixed_expenses),
-        patch("budget.calculator.db.get_direct_expenses", side_effect=repo.get_direct_expenses),
-        patch("budget.calculator.db.upsert_monthly_summary", side_effect=repo.upsert_monthly_summary),
-        patch("budget.calculator.db.get_monthly_summary", side_effect=repo.get_monthly_summary),
+        patch(
+            "budget.calculator.db.get_transactions", side_effect=repo.get_transactions
+        ),
+        patch(
+            "budget.calculator.db.get_fixed_expenses",
+            side_effect=repo.get_fixed_expenses,
+        ),
+        patch(
+            "budget.calculator.db.get_direct_expenses",
+            side_effect=repo.get_direct_expenses,
+        ),
+        patch(
+            "budget.calculator.db.upsert_monthly_summary",
+            side_effect=repo.upsert_monthly_summary,
+        ),
+        patch(
+            "budget.calculator.db.get_monthly_summary",
+            side_effect=repo.get_monthly_summary,
+        ),
     ):
         return calculator.calculate_settlement(MONTH, YEAR)
 
 
 def _run_ensure_month(repo: FakeRepository) -> None:
     with (
-        patch("budget.calculator.db.get_monthly_summary", side_effect=repo.get_monthly_summary),
-        patch("budget.calculator.db.upsert_monthly_summary", side_effect=repo.upsert_monthly_summary),
+        patch(
+            "budget.calculator.db.get_monthly_summary",
+            side_effect=repo.get_monthly_summary,
+        ),
+        patch(
+            "budget.calculator.db.upsert_monthly_summary",
+            side_effect=repo.upsert_monthly_summary,
+        ),
     ):
         calculator.ensure_month_exists(MONTH, YEAR)
 
 
 def _run_get_or_calculate(repo: FakeRepository) -> dict | None:
     with (
-        patch("budget.calculator.db.get_transactions", side_effect=repo.get_transactions),
-        patch("budget.calculator.db.get_fixed_expenses", side_effect=repo.get_fixed_expenses),
-        patch("budget.calculator.db.get_direct_expenses", side_effect=repo.get_direct_expenses),
-        patch("budget.calculator.db.upsert_monthly_summary", side_effect=repo.upsert_monthly_summary),
-        patch("budget.calculator.db.get_monthly_summary", side_effect=repo.get_monthly_summary),
+        patch(
+            "budget.calculator.db.get_transactions", side_effect=repo.get_transactions
+        ),
+        patch(
+            "budget.calculator.db.get_fixed_expenses",
+            side_effect=repo.get_fixed_expenses,
+        ),
+        patch(
+            "budget.calculator.db.get_direct_expenses",
+            side_effect=repo.get_direct_expenses,
+        ),
+        patch(
+            "budget.calculator.db.upsert_monthly_summary",
+            side_effect=repo.upsert_monthly_summary,
+        ),
+        patch(
+            "budget.calculator.db.get_monthly_summary",
+            side_effect=repo.get_monthly_summary,
+        ),
     ):
         return calculator.get_or_calculate(MONTH, YEAR)
 
@@ -56,23 +91,31 @@ def _run_get_or_calculate(repo: FakeRepository) -> dict | None:
 # Tests — settlement calculation
 # ---------------------------------------------------------------------------
 
+
 class TestCalculateSettlement:
     @pytest.fixture(autouse=True)
     def _result(self, repo: FakeRepository) -> None:
         """Run calculator once for the whole class, store on self."""
         self.result = _run_calculator(repo)
         self.repo = repo
-    
+
     def test_returns_correct_keys(self, repo: FakeRepository) -> None:
         expected_keys = {
-            "month", "year",
-            "laerke_common", "hector_common",
-            "fixed_laerke", "fixed_hector",
-            "laerke_personal", "hector_personal",
-            "balance", "who_pays_whom",
+            "month",
+            "year",
+            "laerke_common",
+            "hector_common",
+            "fixed_laerke",
+            "fixed_hector",
+            "laerke_personal",
+            "hector_personal",
+            "balance",
+            "who_pays_whom",
             "fair_share",
-            "laerke_income", "hector_income",
-            "laerke_savings", "hector_savings",
+            "laerke_income",
+            "hector_income",
+            "laerke_savings",
+            "hector_savings",
             "direct_per_person",
         }
         assert expected_keys == set(self.result.keys())
@@ -125,11 +168,20 @@ class TestCalculateSettlement:
         balance_before = result_before["balance"]
 
         # Add a large personal expense for Hector — balance must stay the same
-        repo.upsert_transactions([{
-            "user": "Hector", "month": MONTH, "year": YEAR,
-            "date": "2026-03-29", "description": "Personal splurge",
-            "amount": -999.00, "source": "card", "category": "personal",
-        }])
+        repo.upsert_transactions(
+            [
+                {
+                    "user": "Hector",
+                    "month": MONTH,
+                    "year": YEAR,
+                    "date": "2026-03-29",
+                    "description": "Personal splurge",
+                    "amount": -999.00,
+                    "source": "card",
+                    "category": "personal",
+                }
+            ]
+        )
         result_after = _run_calculator(repo)
         assert result_after["balance"] == pytest.approx(balance_before, abs=0.01)
 
@@ -138,23 +190,40 @@ class TestCommonRefunds:
     @pytest.mark.parametrize("refund_source", ["account", "card"])
     def test_refund_reduces_net_common_and_settlement(self, refund_source: str) -> None:
         r = FakeRepository()
-        r.upsert_transactions([
-            {
-                "user": "Laerke", "month": MONTH, "year": YEAR,
-                "date": "2026-03-01", "description": "Shared purchase",
-                "amount": -100.00, "source": "account", "category": "common",
-            },
-            {
-                "user": "Laerke", "month": MONTH, "year": YEAR,
-                "date": "2026-03-02", "description": "Shared refund",
-                "amount": 20.00, "source": refund_source, "category": "common",
-            },
-            {
-                "user": "Hector", "month": MONTH, "year": YEAR,
-                "date": "2026-03-03", "description": "Shared purchase",
-                "amount": -100.00, "source": "card", "category": "common",
-            },
-        ])
+        r.upsert_transactions(
+            [
+                {
+                    "user": "Laerke",
+                    "month": MONTH,
+                    "year": YEAR,
+                    "date": "2026-03-01",
+                    "description": "Shared purchase",
+                    "amount": -100.00,
+                    "source": "account",
+                    "category": "common",
+                },
+                {
+                    "user": "Laerke",
+                    "month": MONTH,
+                    "year": YEAR,
+                    "date": "2026-03-02",
+                    "description": "Shared refund",
+                    "amount": 20.00,
+                    "source": refund_source,
+                    "category": "common",
+                },
+                {
+                    "user": "Hector",
+                    "month": MONTH,
+                    "year": YEAR,
+                    "date": "2026-03-03",
+                    "description": "Shared purchase",
+                    "amount": -100.00,
+                    "source": "card",
+                    "category": "common",
+                },
+            ]
+        )
 
         result = _run_calculator(r)
 
@@ -166,11 +235,20 @@ class TestCommonRefunds:
 
     def test_refund_only_month_is_shared_as_credit(self) -> None:
         r = FakeRepository()
-        r.upsert_transactions([{
-            "user": "Laerke", "month": MONTH, "year": YEAR,
-            "date": "2026-03-01", "description": "Refund for earlier purchase",
-            "amount": 30.00, "source": "account", "category": "common",
-        }])
+        r.upsert_transactions(
+            [
+                {
+                    "user": "Laerke",
+                    "month": MONTH,
+                    "year": YEAR,
+                    "date": "2026-03-01",
+                    "description": "Refund for earlier purchase",
+                    "amount": 30.00,
+                    "source": "account",
+                    "category": "common",
+                }
+            ]
+        )
 
         result = _run_calculator(r)
 
@@ -185,12 +263,19 @@ class TestCommonRefunds:
 # Tests — ensure_month_exists
 # ---------------------------------------------------------------------------
 
+
 class TestEnsureMonthExists:
     def test_creates_seed_row_when_missing(self, repo: FakeRepository) -> None:
         assert repo.get_monthly_summary(1, 2025) is None
         with (
-            patch("budget.calculator.db.get_monthly_summary", side_effect=repo.get_monthly_summary),
-            patch("budget.calculator.db.upsert_monthly_summary", side_effect=repo.upsert_monthly_summary),
+            patch(
+                "budget.calculator.db.get_monthly_summary",
+                side_effect=repo.get_monthly_summary,
+            ),
+            patch(
+                "budget.calculator.db.upsert_monthly_summary",
+                side_effect=repo.upsert_monthly_summary,
+            ),
         ):
             calculator.ensure_month_exists(1, 2025)
         row = repo.get_monthly_summary(1, 2025)
@@ -211,16 +296,32 @@ class TestEnsureMonthExists:
 # Tests — get_or_calculate
 # ---------------------------------------------------------------------------
 
+
 class TestGetOrCalculate:
     def test_returns_none_when_no_transactions(self) -> None:
         empty_repo = FakeRepository()
         result = None
         with (
-            patch("budget.calculator.db.get_transactions", side_effect=empty_repo.get_transactions),
-            patch("budget.calculator.db.get_fixed_expenses", side_effect=empty_repo.get_fixed_expenses),
-            patch("budget.calculator.db.get_direct_expenses", side_effect=empty_repo.get_direct_expenses),
-            patch("budget.calculator.db.upsert_monthly_summary", side_effect=empty_repo.upsert_monthly_summary),
-            patch("budget.calculator.db.get_monthly_summary", side_effect=empty_repo.get_monthly_summary),
+            patch(
+                "budget.calculator.db.get_transactions",
+                side_effect=empty_repo.get_transactions,
+            ),
+            patch(
+                "budget.calculator.db.get_fixed_expenses",
+                side_effect=empty_repo.get_fixed_expenses,
+            ),
+            patch(
+                "budget.calculator.db.get_direct_expenses",
+                side_effect=empty_repo.get_direct_expenses,
+            ),
+            patch(
+                "budget.calculator.db.upsert_monthly_summary",
+                side_effect=empty_repo.upsert_monthly_summary,
+            ),
+            patch(
+                "budget.calculator.db.get_monthly_summary",
+                side_effect=empty_repo.get_monthly_summary,
+            ),
         ):
             result = calculator.get_or_calculate(MONTH, YEAR)
         assert result is None
@@ -235,23 +336,46 @@ class TestGetOrCalculate:
 # Tests — settled edge case
 # ---------------------------------------------------------------------------
 
+
 class TestSettledEdgeCase:
     def test_all_settled_when_equal_contributions(self) -> None:
         r = FakeRepository()
         # Both users contribute exactly the same common amount, no fixed expenses
         for user in ("Hector", "Laerke"):
-            r.upsert_transactions([{
-                "user": user, "month": MONTH, "year": YEAR,
-                "date": f"2026-03-0{1 if user == 'Hector' else 2}",
-                "description": "Equal share", "amount": -100.00,
-                "source": "account", "category": "common",
-            }])
+            r.upsert_transactions(
+                [
+                    {
+                        "user": user,
+                        "month": MONTH,
+                        "year": YEAR,
+                        "date": f"2026-03-0{1 if user == 'Hector' else 2}",
+                        "description": "Equal share",
+                        "amount": -100.00,
+                        "source": "account",
+                        "category": "common",
+                    }
+                ]
+            )
         with (
-            patch("budget.calculator.db.get_transactions", side_effect=r.get_transactions),
-            patch("budget.calculator.db.get_fixed_expenses", side_effect=r.get_fixed_expenses),
-            patch("budget.calculator.db.get_direct_expenses", side_effect=r.get_direct_expenses),
-            patch("budget.calculator.db.upsert_monthly_summary", side_effect=r.upsert_monthly_summary),
-            patch("budget.calculator.db.get_monthly_summary", side_effect=r.get_monthly_summary),
+            patch(
+                "budget.calculator.db.get_transactions", side_effect=r.get_transactions
+            ),
+            patch(
+                "budget.calculator.db.get_fixed_expenses",
+                side_effect=r.get_fixed_expenses,
+            ),
+            patch(
+                "budget.calculator.db.get_direct_expenses",
+                side_effect=r.get_direct_expenses,
+            ),
+            patch(
+                "budget.calculator.db.upsert_monthly_summary",
+                side_effect=r.upsert_monthly_summary,
+            ),
+            patch(
+                "budget.calculator.db.get_monthly_summary",
+                side_effect=r.get_monthly_summary,
+            ),
         ):
             result = calculator.calculate_settlement(MONTH, YEAR)
         assert result["who_pays_whom"] == "All settled ✓"
@@ -262,15 +386,19 @@ class TestSettledEdgeCase:
 # Tests — fixed expenses year isolation
 # ---------------------------------------------------------------------------
 
+
 class TestFixedExpensesYearIsolation:
     def test_2026_settlement_ignores_2025_expenses(self, repo: FakeRepository) -> None:
-        repo._fixed_expenses = [
-            f for f in repo._fixed_expenses if f["year"] != 2026
-        ]
-        repo.upsert_fixed_expense({
-            "user": "Hector", "name": "Old loan",
-            "amount": 100.00, "active": True, "year": 2025,
-        })
+        repo._fixed_expenses = [f for f in repo._fixed_expenses if f["year"] != 2026]
+        repo.upsert_fixed_expense(
+            {
+                "user": "Hector",
+                "name": "Old loan",
+                "amount": 100.00,
+                "active": True,
+                "year": 2025,
+            }
+        )
         result = _run_calculator(repo)
         assert result["fixed_hector"] == 0.0
         assert result["fixed_laerke"] == 0.0

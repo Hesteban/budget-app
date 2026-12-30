@@ -7,6 +7,7 @@ Supports the following formats:
   - CSV                 : dispatched to a CSVParser from budget.csv_importers (registry).
                          TradeBankCSV is the first concrete implementation.
 """
+
 from __future__ import annotations
 
 import io
@@ -35,9 +36,7 @@ def detect_format(df: pd.DataFrame) -> str:
         return "account"
     if CARD_COLS.issubset(cols_lower):
         return "card"
-    raise ValueError(
-        f"Unrecognised XLS format. Detected columns: {list(df.columns)}"
-    )
+    raise ValueError(f"Unrecognised XLS format. Detected columns: {list(df.columns)}")
 
 
 def _clean_amount(val) -> float | None:
@@ -48,6 +47,7 @@ def _clean_amount(val) -> float | None:
     # Handle European decimal comma
     # Remove thousands separator (dot) if followed by 3 digits, then swap comma→dot
     import re
+
     s = re.sub(r"\.(?=\d{3}(?:[,\.]|$))", "", s)
     s = s.replace(",", ".")
     try:
@@ -73,11 +73,13 @@ def parse_account_format(df: pd.DataFrame) -> pd.DataFrame:
     """Normalise account movement export."""
     # Normalise column names
     df.columns = [c.lower().strip() for c in df.columns]
-    df = df.rename(columns={
-        "fecha de operación": "date",
-        "concepto": "description",
-        "importe": "amount",
-    })
+    df = df.rename(
+        columns={
+            "fecha de operación": "date",
+            "concepto": "description",
+            "importe": "amount",
+        }
+    )
     df = df[["date", "description", "amount"]].copy()
     df["date"] = df["date"].apply(_parse_date)
     df["amount"] = df["amount"].apply(_clean_amount)
@@ -88,11 +90,13 @@ def parse_account_format(df: pd.DataFrame) -> pd.DataFrame:
 def parse_card_format(df: pd.DataFrame) -> pd.DataFrame:
     """Normalise card movement export."""
     df.columns = [c.lower().strip() for c in df.columns]
-    df = df.rename(columns={
-        "fecha operación": "date",
-        "nombre comercio": "description",
-        "importe": "amount",
-    })
+    df = df.rename(
+        columns={
+            "fecha operación": "date",
+            "nombre comercio": "description",
+            "importe": "amount",
+        }
+    )
     # Some card exports use 'concepto' as description fallback
     if "description" not in df.columns and "concepto" in df.columns:
         df["description"] = df["concepto"]
@@ -157,16 +161,17 @@ def _post_process(
     if year is not None:
         df["year"] = year
     else:
-        df["year"] = df["date"].apply(
-            lambda d: d.year if hasattr(d, "year") else None
-        )
+        df["year"] = df["date"].apply(lambda d: d.year if hasattr(d, "year") else None)
 
     df["category"] = "uncategorized"
     df["reasoning"] = ""
     from budget.rule_categorizer import apply_rules
+
     df = apply_rules(df)
     df["date"] = df["date"].apply(
-        lambda d: d.isoformat() if hasattr(d, "isoformat") and not isinstance(d, str) else d
+        lambda d: (
+            d.isoformat() if hasattr(d, "isoformat") and not isinstance(d, str) else d
+        )
     )
     df["description"] = df["description"].fillna("").str.strip()
 
@@ -197,9 +202,8 @@ def _parse_csv_bank_file(
 
     df = parser.parse(raw)
 
-    mask = (
-        (df["date"].apply(lambda d: d.month if d else None) == month)
-        & (df["date"].apply(lambda d: d.year if d else None) == year)
+    mask = (df["date"].apply(lambda d: d.month if d else None) == month) & (
+        df["date"].apply(lambda d: d.year if d else None) == year
     )
     df = df.loc[mask].copy()
 
@@ -240,9 +244,8 @@ def parse_bank_file(
         df = parse_card_format(raw)
 
     # Filter to the selected month/year
-    mask = (
-        (df["date"].apply(lambda d: d.month if d else None) == month)
-        & (df["date"].apply(lambda d: d.year if d else None) == year)
+    mask = (df["date"].apply(lambda d: d.month if d else None) == month) & (
+        df["date"].apply(lambda d: d.year if d else None) == year
     )
     df = df.loc[mask].copy()
 
@@ -290,5 +293,15 @@ def parse_bank_file_bulk(
 
 def df_to_records(df: pd.DataFrame) -> list[dict]:
     """Convert DataFrame to list of dicts for Supabase upsert."""
-    cols = ["user", "month", "year", "date", "description", "amount", "source", "category", "reasoning"]
+    cols = [
+        "user",
+        "month",
+        "year",
+        "date",
+        "description",
+        "amount",
+        "source",
+        "category",
+        "reasoning",
+    ]
     return df[cols].to_dict(orient="records")

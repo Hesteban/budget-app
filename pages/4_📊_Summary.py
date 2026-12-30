@@ -1,13 +1,14 @@
 """
 Page 4 — Monthly summary: settlement result, personal totals, multi-month chart.
 """
+
 import calendar
 
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from budget import db, calculator
+from budget import calculator, db
 from budget.agents import ai_summarizer
 
 if not st.session_state.get("authenticated"):
@@ -47,8 +48,7 @@ summary = db.get_monthly_summary(month, year)
 
 if summary is None:
     st.info(
-        f"No data for {calendar.month_name[month]} {year}. "
-        "Upload transactions first."
+        f"No data for {calendar.month_name[month]} {year}. Upload transactions first."
     )
     st.stop()
 
@@ -116,7 +116,9 @@ with tab1:
         laerke_income = float(summary.get("laerke_income") or 0)
         laerke_savings = float(summary.get("laerke_savings") or 0)
         if laerke_income == 0:
-            st.warning("No MONKIMUN payroll found — recalculate after uploading transactions")
+            st.warning(
+                "No MONKIMUN payroll found — recalculate after uploading transactions"
+            )
         else:
             st.metric("Payroll (MONKIMUN)", f"€{laerke_income:.2f}")
         st.metric("Personal expenses", f"€{summary['laerke_personal']:.2f}")
@@ -135,7 +137,9 @@ with tab1:
         hector_income = float(summary.get("hector_income") or 0)
         hector_savings = float(summary.get("hector_savings") or 0)
         if hector_income == 0:
-            st.warning("No TELFISA payroll found — recalculate after uploading transactions")
+            st.warning(
+                "No TELFISA payroll found — recalculate after uploading transactions"
+            )
         else:
             st.metric("Payroll (TELFISA)", f"€{hector_income:.2f}")
         st.metric("Personal expenses", f"€{summary['hector_personal']:.2f}")
@@ -162,8 +166,12 @@ with tab2:
         hist["label"] = hist.apply(
             lambda r: f"{calendar.month_abbr[r['month']]} {r['year']}", axis=1
         )
-        hist["laerke_savings"] = pd.to_numeric(hist.get("laerke_savings"), errors="coerce").fillna(0)
-        hist["hector_savings"] = pd.to_numeric(hist.get("hector_savings"), errors="coerce").fillna(0)
+        hist["laerke_savings"] = pd.to_numeric(
+            hist.get("laerke_savings"), errors="coerce"
+        ).fillna(0)
+        hist["hector_savings"] = pd.to_numeric(
+            hist.get("hector_savings"), errors="coerce"
+        ).fillna(0)
 
         fig = go.Figure(
             data=[

@@ -1,13 +1,14 @@
 """
 Page 5 — Year Summary: per-month settlements for a selected year with yearly totals.
 """
+
 import calendar
 
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from budget import db, calculator
+from budget import calculator, db
 
 if not st.session_state.get("authenticated"):
     st.warning("Please log in from the Home page.")
@@ -18,13 +19,17 @@ st.title("📅 Year Summary")
 all_summaries = db.get_monthly_summaries()
 
 if not all_summaries:
-    st.info("No monthly data available yet. Upload transactions and run settlements first.")
+    st.info(
+        "No monthly data available yet. Upload transactions and run settlements first."
+    )
     st.stop()
 
 available_years = sorted({s["year"] for s in all_summaries}, reverse=True)
 selected_year = int(st.selectbox("Year", options=available_years))
 
-summaries_by_month = {s["month"]: s for s in all_summaries if s["year"] == selected_year}
+summaries_by_month = {
+    s["month"]: s for s in all_summaries if s["year"] == selected_year
+}
 
 col1, col2 = st.columns(2)
 with col1:
@@ -157,11 +162,13 @@ monthly_data = []
 for m in range(1, 13):
     s = summaries_by_month.get(m)
     if s:
-        monthly_data.append({
-            "month": calendar.month_abbr[m],
-            "Laerke": float(s.get("laerke_savings") or 0),
-            "Hector": float(s.get("hector_savings") or 0),
-        })
+        monthly_data.append(
+            {
+                "month": calendar.month_abbr[m],
+                "Laerke": float(s.get("laerke_savings") or 0),
+                "Hector": float(s.get("hector_savings") or 0),
+            }
+        )
 
 if monthly_data:
     df_chart = pd.DataFrame(monthly_data)

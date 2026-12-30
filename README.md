@@ -23,7 +23,7 @@ A Streamlit-based shared expense tracker for managing and settling transactions 
 ## Documentation
 
 - [Documentation index](docs/README.md)
-- [Engineering standards](docs/STANDARDS.md) (proposed until the Ruff rollout is complete)
+- [Engineering standards](docs/STANDARDS.md)
 - [Change records](docs/changes/) with requirements and implementation plans
 
 ## Setup
@@ -71,6 +71,18 @@ Then select "I am Laerke" or "I am Hector" in the sidebar and log in with your s
 APP_ENV=test uv run streamlit run main.py
 ```
 Auto-logs in as Hector with March 2026 seed data. No password required.
+
+## Code Quality
+
+```bash
+# Apply safe lint fixes and formatting locally
+uv run ruff check --fix .
+uv run ruff format .
+
+# Verify without modifying files
+uv run ruff check .
+uv run ruff format --check .
+```
 
 ## Testing
 

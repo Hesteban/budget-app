@@ -2,12 +2,13 @@
 Page 2 — View and categorise transactions for a given month.
 Shows a 🔴 badge in the sidebar when uncategorised transactions exist.
 """
+
 import calendar
 
 import pandas as pd
 import streamlit as st
 
-from budget import db, calculator
+from budget import calculator, db
 from budget.agents import ai_summarizer
 
 if not st.session_state.get("authenticated"):
@@ -116,7 +117,7 @@ edited_df = st.data_editor(
     # ponytail: changing filters resets the selection for free via key change;
     # tx_sel_gen does the same after a bulk apply.
     key=f"tx_editor_{month}_{year}_{user_filter}_{cat_filter}_"
-        f"{st.session_state.get('tx_sel_gen', 0)}",
+    f"{st.session_state.get('tx_sel_gen', 0)}",
 )
 
 desc_changed = edited_df[edited_df["description"] != df["description"]]
@@ -156,10 +157,14 @@ with edit_col:
                 for _, row in desc_changed.iterrows():
                     db.update_transaction_description(row["id"], row["description"])
                 for _, row in date_changed.iterrows():
-                    iso_date = pd.to_datetime(row["date"], format="%d/%m/%Y").strftime("%Y-%m-%d")
+                    iso_date = pd.to_datetime(row["date"], format="%d/%m/%Y").strftime(
+                        "%Y-%m-%d"
+                    )
                     db.update_transaction_date(row["id"], iso_date)
                 if len(cat_changed) > 0:
-                    cat_updates = cat_changed[["id", "category"]].to_dict(orient="records")
+                    cat_updates = cat_changed[["id", "category"]].to_dict(
+                        orient="records"
+                    )
                     db.bulk_update_categories(cat_updates)
                 calculator.calculate_settlement(month, year)
             st.success(f"Saved {total_changes} change(s) and updated settlement.")
@@ -200,16 +205,24 @@ if st.session_state.get("show_add_tx_form"):
     with st.form(key=f"add_tx_form_{month}_{year}", clear_on_submit=True):
         col_date, col_desc, col_amount = st.columns([1, 2, 1])
         with col_date:
-            new_date = st.date_input("Date", value=pd.Timestamp.today(), key="new_tx_date")
+            new_date = st.date_input(
+                "Date", value=pd.Timestamp.today(), key="new_tx_date"
+            )
         with col_desc:
-            new_description = st.text_input("Description", placeholder="e.g. Grocery shopping", key="new_tx_desc")
+            new_description = st.text_input(
+                "Description", placeholder="e.g. Grocery shopping", key="new_tx_desc"
+            )
         with col_amount:
             new_amount = st.number_input("Amount (€)", step=0.01, key="new_tx_amount")
         col_source, col_cat = st.columns(2)
         with col_source:
-            new_source = st.selectbox("Source", options=["account", "card"], key="new_tx_source")
+            new_source = st.selectbox(
+                "Source", options=["account", "card"], key="new_tx_source"
+            )
         with col_cat:
-            new_category = st.selectbox("Category", options=CATEGORIES, key="new_tx_category")
+            new_category = st.selectbox(
+                "Category", options=CATEGORIES, key="new_tx_category"
+            )
         submitted = st.form_submit_button("Add", type="primary")
         if submitted:
             if not active_user:
@@ -246,7 +259,11 @@ if st.button(
     disabled=len(uncategorized_rows) == 0,
     use_container_width=True,
 ):
-    from budget.agents.ai_categorizer import categorize_transaction, CONFIDENCE_THRESHOLD  # noqa: PLC0415
+    from budget.agents.ai_categorizer import (  # noqa: PLC0415
+        CONFIDENCE_THRESHOLD,
+        categorize_transaction,
+    )
+
     updates = []
     categorized_results = []
     skipped_results = []
@@ -263,7 +280,13 @@ if st.button(
             "reasoning": result.reasoning,
         }
         if result.confidence >= CONFIDENCE_THRESHOLD:
-            updates.append({"id": tx["id"], "category": result.category, "reasoning": result.reasoning})
+            updates.append(
+                {
+                    "id": tx["id"],
+                    "category": result.category,
+                    "reasoning": result.reasoning,
+                }
+            )
             categorized_results.append(entry)
         else:
             skipped_results.append(entry)
@@ -305,7 +328,9 @@ if "categorization_results" in st.session_state:
             cat_df["confidence"] = cat_df["confidence"].apply(lambda x: f"{x:.0%}")
             cat_df["amount"] = cat_df["amount"].apply(lambda x: f"€{abs(x):.2f}")
             st.dataframe(
-                cat_df[["description", "amount", "category", "confidence", "reasoning"]],
+                cat_df[
+                    ["description", "amount", "category", "confidence", "reasoning"]
+                ],
                 column_config={
                     "description": "Description",
                     "amount": "Amount",

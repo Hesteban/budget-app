@@ -1,8 +1,8 @@
 """
 E2E — Assitant
 """
-from __future__ import annotations
 
+from __future__ import annotations
 
 import pytest
 from playwright.sync_api import Page, expect
@@ -13,7 +13,9 @@ def test_assistant(assistant_page: Page) -> None:
     """Happy path: Assistant answer questions in the chat"""
     page = assistant_page
 
-    expect(page.get_by_role('heading', level=1, name="Budget Assistant")).to_be_visible()
+    expect(
+        page.get_by_role("heading", level=1, name="Budget Assistant")
+    ).to_be_visible()
 
     chat_input = page.locator('[data-testid="stChatInputTextArea"]')
     chat_input.fill("Can you give the balance for march in one line")

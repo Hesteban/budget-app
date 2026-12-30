@@ -1,6 +1,7 @@
 """
-E2E — Transactions 
+E2E — Transactions
 """
+
 from __future__ import annotations
 
 import calendar
@@ -22,7 +23,9 @@ def test_transactions_page_shows_march_2026_data(transactions_page: Page) -> Non
     month_name = calendar.month_name[MONTH]  # "March"
     expect(page.get_by_text(f"{month_name} {YEAR}", exact=False)).to_be_visible()
 
-    total_transactions = len(HECTOR_TRANSACTIONS) + len(LAERKE_TRANSACTIONS) - 1 # There is one duplicated to test upsert deduplication
+    total_transactions = (
+        len(HECTOR_TRANSACTIONS) + len(LAERKE_TRANSACTIONS) - 1
+    )  # There is one duplicated to test upsert deduplication
     expect(
         transactions_page.get_by_text(
             f"{month_name} {YEAR} — {total_transactions} transaction(s) loaded",
@@ -31,13 +34,13 @@ def test_transactions_page_shows_march_2026_data(transactions_page: Page) -> Non
     ).to_be_visible(timeout=10_000)
 
     # Assert the dataframe grid container is rendered
-    expect(transactions_page.locator(".dvn-scroller.stDataFrameGlideDataEditor")).to_be_visible()
-    
     expect(
-        transactions_page.get_by_text(
-            "Common: €434.79", exact=False
-        )
-    ).to_be_visible(timeout=10_000)
+        transactions_page.locator(".dvn-scroller.stDataFrameGlideDataEditor")
+    ).to_be_visible()
+
+    expect(transactions_page.get_by_text("Common: €434.79", exact=False)).to_be_visible(
+        timeout=10_000
+    )
 
     expect(
         transactions_page.get_by_text("Personal: €148.49", exact=False)

@@ -1,12 +1,13 @@
 """
 Unit tests for budget/rule_categorizer.py
 """
+
 from __future__ import annotations
 
 import pandas as pd
-import pytest
 
-from budget.rule_categorizer import Rule, categorize_description, apply_rules, RULES
+from budget.rule_categorizer import RULES, Rule, apply_rules, categorize_description
+
 
 class TestRule:
     def test_spotify_match_exact(self):
@@ -65,11 +66,13 @@ class TestCategorizeDescription:
 
 class TestApplyRules:
     def test_spotify_covered_and_reasoning_set(self):
-        df = pd.DataFrame({
-            "description": ["Spotify P42E567947", "Farmacia", "Amazon purchase"],
-            "category": ["uncategorized"] * 3,
-            "reasoning": [""] * 3,
-        })
+        df = pd.DataFrame(
+            {
+                "description": ["Spotify P42E567947", "Farmacia", "Amazon purchase"],
+                "category": ["uncategorized"] * 3,
+                "reasoning": [""] * 3,
+            }
+        )
         apply_rules(df)
         assert df.at[0, "category"] == "covered"
         assert "covered in fixed expenses" in df.at[0, "reasoning"]
@@ -79,21 +82,25 @@ class TestApplyRules:
         assert "shared household expense" in df.at[2, "reasoning"]
 
     def test_all_uncategorized_when_no_rules_match(self):
-        df = pd.DataFrame({
-            "description": ["Supermercado", "Farmacia", "Restaurante"],
-            "category": ["uncategorized"] * 3,
-            "reasoning": [""] * 3,
-        })
+        df = pd.DataFrame(
+            {
+                "description": ["Supermercado", "Farmacia", "Restaurante"],
+                "category": ["uncategorized"] * 3,
+                "reasoning": [""] * 3,
+            }
+        )
         apply_rules(df)
         assert (df["category"] == "uncategorized").all()
         assert (df["reasoning"] == "").all()
 
     def test_multiple_rules_same_description(self):
-        df = pd.DataFrame({
-            "description": ["Spotify"],
-            "category": ["uncategorized"],
-            "reasoning": [""],
-        })
+        df = pd.DataFrame(
+            {
+                "description": ["Spotify"],
+                "category": ["uncategorized"],
+                "reasoning": [""],
+            }
+        )
         apply_rules(df)
         assert df.at[0, "category"] == "covered"
 

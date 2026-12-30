@@ -1,6 +1,7 @@
 import copy
 import uuid
 
+
 class FakeRepository:
     """
     Stateful in-memory store that mirrors the Supabase schema.
@@ -23,8 +24,7 @@ class FakeRepository:
         self, month: int, year: int, user: str | None = None
     ) -> list[dict]:
         rows = [
-            t for t in self._transactions
-            if t["month"] == month and t["year"] == year
+            t for t in self._transactions if t["month"] == month and t["year"] == year
         ]
         if user:
             rows = [t for t in rows if t["user"] == user]
@@ -32,6 +32,7 @@ class FakeRepository:
 
     def upsert_transactions(self, rows: list[dict]) -> None:
         """Insert rows, skipping exact duplicates (same dedup key as DB)."""
+
         def dedup_key(r: dict) -> tuple:
             return (r["user"], r["date"], r["description"], r["amount"], r["source"])
 
@@ -73,12 +74,15 @@ class FakeRepository:
 
     def delete_transactions(self, month: int, year: int, user: str) -> None:
         self._transactions = [
-            t for t in self._transactions
+            t
+            for t in self._transactions
             if not (t["month"] == month and t["year"] == year and t["user"] == user)
         ]
 
     # Fixed Expenses
-    def get_fixed_expenses(self, user: str | None = None, year: int | None = None) -> list[dict]:
+    def get_fixed_expenses(
+        self, user: str | None = None, year: int | None = None
+    ) -> list[dict]:
         rows = list(self._fixed_expenses)
         if user:
             rows = [f for f in rows if f["user"] == user]
@@ -177,7 +181,9 @@ class FakeRepository:
 
     def has_uncategorized(self, month: int, year: int) -> bool:
         return any(
-            t["month"] == month and t["year"] == year and t["category"] == "uncategorized"
+            t["month"] == month
+            and t["year"] == year
+            and t["category"] == "uncategorized"
             for t in self._transactions
         )
 

@@ -5,6 +5,7 @@ The agent has read-only access to budget data via @function_tool wrappers.
 stream_response() bridges async Runner.run_streamed to a sync generator
 suitable for st.write_stream.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -18,7 +19,6 @@ from openai.types.responses import ResponseTextDeltaEvent
 
 import budget.db as db
 from budget.agents import _config
-
 
 _SENTINEL = object()
 
@@ -74,9 +74,13 @@ def query_transactions(
     if ascending is None:
         ascending = False
     if sort_by == "amount":
-        transactions = sorted(transactions, key=lambda t: abs(t["amount"]), reverse=not ascending)
+        transactions = sorted(
+            transactions, key=lambda t: abs(t["amount"]), reverse=not ascending
+        )
     elif sort_by == "date":
-        transactions = sorted(transactions, key=lambda t: t["date"], reverse=not ascending)
+        transactions = sorted(
+            transactions, key=lambda t: t["date"], reverse=not ascending
+        )
     if limit is not None:
         transactions = transactions[:limit]
     return transactions
@@ -148,9 +152,8 @@ async def _stream_to_queue(messages: list[TResponseInputItem], q: queue.Queue) -
             _agent, input=messages, run_config=_config.new_run_config()
         )
         async for event in result.stream_events():
-            if (
-                event.type == "raw_response_event"
-                and isinstance(event.data, ResponseTextDeltaEvent)
+            if event.type == "raw_response_event" and isinstance(
+                event.data, ResponseTextDeltaEvent
             ):
                 q.put(event.data.delta)
         _config.log_cost(result, "assistant")

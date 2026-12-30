@@ -6,19 +6,16 @@ This directory is the canonical documentation source for the project and for AI-
 
 Living documents describe the project's current state and must be updated in the same PR as relevant changes.
 
-- [Engineering standards](STANDARDS.md) — tooling, dependency, code-quality, testing, CI, and documentation requirements. Currently proposed until the Ruff rollout is complete.
+- [Engineering standards](STANDARDS.md) — active tooling, dependency, code-quality, testing, CI, and documentation requirements.
 - `SPEC.md` — planned product and domain specification derived from the current code. It has not been created yet.
 
 ## Change records
 
 Each accepted change has a directory under `changes/`. Use `requirements.md` for change-specific requirements and acceptance criteria, and `plan.md` for the implementation approach and verification.
 
-### Planned changes
-
-- [Ruff quality gates](changes/ruff-quality-gates/plan.md)
-
 ### Historical changes
 
+- [Ruff quality gates](changes/ruff-quality-gates/plan.md)
 - [uv migration](changes/uv-migration/plan.md)
 - [Transaction categorization requirements](changes/transaction-categorization/requirements.md)
 - [Multi-row category edit](changes/multi-row-category-edit/plan.md)
