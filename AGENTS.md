@@ -9,7 +9,7 @@ A Streamlit-based shared expense tracker for two users (Laerke and Hector). It i
 ## Documentation
 
 - `docs/README.md` — Documentation index and change-record workflow.
-- `docs/STANDARDS.md` — Proposed engineering standards; the uv and Ruff sections become active through their respective rollout changes. The setup commands below remain current until then.
+- `docs/STANDARDS.md` — Proposed engineering standards; the uv standards are active, and the Ruff standards become active through their separate rollout.
 - `docs/SPEC.md` — Planned living product specification; it has not been created yet.
 - `docs/changes/<change-name>/` — Accepted change requirements and plans. Implemented plans are historical records, not current specifications.
 - `plans/` — Ignored local drafts only; never treat these files as authoritative project context.
@@ -20,35 +20,30 @@ Update affected living documentation in the same PR as behavior, tooling, or wor
 
 ### Setup
 ```bash
-# The project uses a pyenv virtualenv named .venv (linked to .venv/ in this repo)
-# Prefer the venv activation when pyenv shell integration is not enabled:
-source .venv/bin/activate
-
-pip install -r requirements.txt
-pip install -r requirements-test.txt  # for testing
+uv sync
 ```
+
+uv creates `.venv` using Python 3.12 from `.python-version`; manual activation is not required.
 
 ### Run the app
 ```bash
 # Production (requires Supabase + auth secrets):
-streamlit run main.py
+uv run streamlit run main.py
 
 # Test mode (auto-login as Hector, in-memory data, no secrets needed):
-APP_ENV=test streamlit run main.py
+APP_ENV=test uv run streamlit run main.py
 ```
 
 ### Tests
-Ensure the `.venv` pyenv virtualenv is active before running any test command. If `pyenv shell .venv` is unavailable (pyenv shell integration not enabled), use `source .venv/bin/activate`. Otherwise `pytest` resolves to the base interpreter which is missing all packages.
-
 ```bash
 # All unit tests
-source .venv/bin/activate && APP_ENV=test pytest tests/unittests/ -v
+APP_ENV=test uv run pytest tests/unittests/ -v
 
 # Single test file
-source .venv/bin/activate && APP_ENV=test pytest tests/unittests/test_calculator.py -v
+APP_ENV=test uv run pytest tests/unittests/test_calculator.py -v
 
 # E2E tests (requires Streamlit server running in another terminal)
-source .venv/bin/activate && APP_ENV=test pytest tests/e2e/ -v -m e2e
+APP_ENV=test uv run pytest tests/e2e/ -v -m e2e
 ```
 
 Run e2e tests whenever a Streamlit page is added or changed — unit tests only cover business logic and won't catch UI-level regressions. Start the app in test mode in one terminal, then run the e2e suite in another.

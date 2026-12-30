@@ -23,24 +23,24 @@ A Streamlit-based shared expense tracker for managing and settling transactions 
 ## Documentation
 
 - [Documentation index](docs/README.md)
-- [Engineering standards](docs/STANDARDS.md) (proposed until the uv and Ruff rollouts are complete)
+- [Engineering standards](docs/STANDARDS.md) (proposed until the Ruff rollout is complete)
 - [Change records](docs/changes/) with requirements and implementation plans
 
 ## Setup
 
 ### Prerequisites
 
-- Python 3.11+
+- [uv](https://docs.astral.sh/uv/)
 - Supabase account (free tier available)
 
 ### Installation
 
 ```bash
 git clone <repo-url> && cd budget
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-pip install -r requirements.txt
+uv sync
 ```
+
+uv creates `.venv` using Python 3.12 from `.python-version` and installs runtime and development dependencies.
 
 ### Configuration
 
@@ -62,13 +62,13 @@ api_key = "..."  # OpenCode Go API key — optional, for AI categorization
 
 ### Production Mode
 ```bash
-streamlit run main.py
+uv run streamlit run main.py
 ```
 Then select "I am Laerke" or "I am Hector" in the sidebar and log in with your shared password.
 
 ### Test Mode (Auto-Login)
 ```bash
-APP_ENV=test streamlit run main.py
+APP_ENV=test uv run streamlit run main.py
 ```
 Auto-logs in as Hector with March 2026 seed data. No password required.
 
@@ -76,19 +76,18 @@ Auto-logs in as Hector with March 2026 seed data. No password required.
 
 ### Run All Tests
 ```bash
-pip install -r requirements-test.txt
-APP_ENV=test pytest tests/ -v
+APP_ENV=test uv run pytest tests/ -v
 ```
 
 ### Run Specific Test Suite
 ```bash
-APP_ENV=test pytest tests/unittests/test_calculator.py -v
-APP_ENV=test pytest tests/unittests/test_importer.py -v
+APP_ENV=test uv run pytest tests/unittests/test_calculator.py -v
+APP_ENV=test uv run pytest tests/unittests/test_importer.py -v
 ```
 
 ### Test Coverage
 ```bash
-APP_ENV=test pytest tests/ --cov=budget --cov-report=html
+APP_ENV=test uv run pytest tests/ --cov=budget --cov-report=html
 ```
 
 ## Project Structure
