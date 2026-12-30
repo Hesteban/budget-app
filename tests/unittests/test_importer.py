@@ -4,6 +4,7 @@ Unit tests for budget/importer.py
 Pure logic tests — no Supabase connection needed.
 Synthetic .xlsx bytes come from the account_xlsx_bytes fixture (conftest.py).
 """
+
 from __future__ import annotations
 
 import io
@@ -18,27 +19,30 @@ from budget.importer import (
     _parse_date,
     detect_format,
     df_to_records,
+    parse_account_format,
     parse_bank_file,
     parse_bank_file_bulk,
-    parse_account_format,
     parse_card_format,
 )
 from tests.seed_data import MONTH, YEAR
-
 
 # ---------------------------------------------------------------------------
 # _clean_amount
 # ---------------------------------------------------------------------------
 
+
 class TestCleanAmount:
-    @pytest.mark.parametrize("raw, expected", [
-        ("-85,30",    -85.30),   # European comma decimal
-        ("1.234,56",  1234.56),  # thousands dot + comma decimal
-        ("500,00",    500.00),
-        ("-0,99",     -0.99),
-        ("100",       100.0),    # plain integer string
-        ("100.50",    100.50),   # US decimal (no thousands dot)
-    ])
+    @pytest.mark.parametrize(
+        "raw, expected",
+        [
+            ("-85,30", -85.30),  # European comma decimal
+            ("1.234,56", 1234.56),  # thousands dot + comma decimal
+            ("500,00", 500.00),
+            ("-0,99", -0.99),
+            ("100", 100.0),  # plain integer string
+            ("100.50", 100.50),  # US decimal (no thousands dot)
+        ],
+    )
     def test_valid_values(self, raw: str, expected: float) -> None:
         assert _clean_amount(raw) == pytest.approx(expected, abs=0.001)
 
@@ -56,12 +60,16 @@ class TestCleanAmount:
 # _parse_date
 # ---------------------------------------------------------------------------
 
+
 class TestParseDate:
-    @pytest.mark.parametrize("raw, expected", [
-        ("03/03/2026",  date(2026, 3, 3)),
-        ("2026-03-03",  date(2026, 3, 3)),
-        ("03-03-2026",  date(2026, 3, 3)),
-    ])
+    @pytest.mark.parametrize(
+        "raw, expected",
+        [
+            ("03/03/2026", date(2026, 3, 3)),
+            ("2026-03-03", date(2026, 3, 3)),
+            ("03-03-2026", date(2026, 3, 3)),
+        ],
+    )
     def test_valid_formats(self, raw: str, expected: date) -> None:
         assert _parse_date(raw) == expected
 
@@ -84,17 +92,32 @@ class TestParseDate:
 # detect_format
 # ---------------------------------------------------------------------------
 
+
 class TestDetectFormat:
     def test_detects_account_format(self) -> None:
-        df = pd.DataFrame(columns=[
-            "Fecha de operación", "Fecha valor", "Concepto", "Importe", "Divisa", "Saldo"
-        ])
+        df = pd.DataFrame(
+            columns=[
+                "Fecha de operación",
+                "Fecha valor",
+                "Concepto",
+                "Importe",
+                "Divisa",
+                "Saldo",
+            ]
+        )
         assert detect_format(df) == "account"
 
     def test_detects_card_format(self) -> None:
-        df = pd.DataFrame(columns=[
-            "Fecha operación", "Hora", "Nombre comercio", "Concepto", "Importe", "Divisa"
-        ])
+        df = pd.DataFrame(
+            columns=[
+                "Fecha operación",
+                "Hora",
+                "Nombre comercio",
+                "Concepto",
+                "Importe",
+                "Divisa",
+            ]
+        )
         assert detect_format(df) == "card"
 
     def test_raises_on_unknown_format(self) -> None:
@@ -107,16 +130,19 @@ class TestDetectFormat:
 # parse_account_format / parse_card_format
 # ---------------------------------------------------------------------------
 
+
 class TestParseAccountFormat:
     def _make_df(self) -> pd.DataFrame:
-        return pd.DataFrame({
-            "Fecha de operación": ["03/03/2026", "10/03/2026"],
-            "Fecha valor":        ["03/03/2026", "10/03/2026"],
-            "Concepto":           ["Supermercado", "Farmacia"],
-            "Importe":            ["-62,50", "-18,90"],
-            "Divisa":             ["EUR", "EUR"],
-            "Saldo":              ["1000,00", "937,50"],
-        })
+        return pd.DataFrame(
+            {
+                "Fecha de operación": ["03/03/2026", "10/03/2026"],
+                "Fecha valor": ["03/03/2026", "10/03/2026"],
+                "Concepto": ["Supermercado", "Farmacia"],
+                "Importe": ["-62,50", "-18,90"],
+                "Divisa": ["EUR", "EUR"],
+                "Saldo": ["1000,00", "937,50"],
+            }
+        )
 
     def test_output_columns(self) -> None:
         df = parse_account_format(self._make_df())
@@ -139,13 +165,15 @@ class TestParseAccountFormat:
 
 class TestParseCardFormat:
     def _make_df(self) -> pd.DataFrame:
-        return pd.DataFrame({
-            "Fecha operación": ["15/03/2026"],
-            "Hora":            ["12:30"],
-            "Nombre comercio": ["Zara"],
-            "Importe":         ["-45,00"],
-            "Divisa":          ["EUR"],
-        })
+        return pd.DataFrame(
+            {
+                "Fecha operación": ["15/03/2026"],
+                "Hora": ["12:30"],
+                "Nombre comercio": ["Zara"],
+                "Importe": ["-45,00"],
+                "Divisa": ["EUR"],
+            }
+        )
 
     def test_source_is_card(self) -> None:
         df = parse_card_format(self._make_df())
@@ -160,10 +188,13 @@ class TestParseCardFormat:
 # parse_bank_file (end-to-end via synthetic .xlsx fixture)
 # ---------------------------------------------------------------------------
 
+
 class TestParseBankFile:
     def test_returns_correct_row_count(self, account_xlsx_bytes: bytes) -> None:
         # 5 March rows + 1 February row; only 5 should survive the month filter
-        df, fmt = parse_bank_file(account_xlsx_bytes, "test.xlsx", "Hector", MONTH, YEAR)
+        df, fmt = parse_bank_file(
+            account_xlsx_bytes, "test.xlsx", "Hector", MONTH, YEAR
+        )
         assert len(df) == 5
 
     def test_returns_account_format(self, account_xlsx_bytes: bytes) -> None:
@@ -198,12 +229,32 @@ class TestParseBankFile:
         ws = wb.active
         for _ in range(10):
             ws.append([""] * 5)
-        ws.append(["Fecha de operación", "Fecha valor", "Concepto", "Importe",
-                   "Divisa", "Saldo", "Nº mov", "Oficina"])
+        ws.append(
+            [
+                "Fecha de operación",
+                "Fecha valor",
+                "Concepto",
+                "Importe",
+                "Divisa",
+                "Saldo",
+                "Nº mov",
+                "Oficina",
+            ]
+        )
         # Same row twice
         for _ in range(2):
-            ws.append(["05/03/2026", "05/03/2026", "Duplicate", "-10,00", "EUR",
-                       "990,00", "1", "001"])
+            ws.append(
+                [
+                    "05/03/2026",
+                    "05/03/2026",
+                    "Duplicate",
+                    "-10,00",
+                    "EUR",
+                    "990,00",
+                    "1",
+                    "001",
+                ]
+            )
         buf = io.BytesIO()
         wb.save(buf)
 
@@ -215,6 +266,7 @@ class TestParseBankFile:
 # df_to_records
 # ---------------------------------------------------------------------------
 
+
 class TestDfToRecords:
     def test_returns_list_of_dicts(self, account_xlsx_bytes: bytes) -> None:
         df, _ = parse_bank_file(account_xlsx_bytes, "test.xlsx", "Hector", MONTH, YEAR)
@@ -225,8 +277,17 @@ class TestDfToRecords:
     def test_record_keys(self, account_xlsx_bytes: bytes) -> None:
         df, _ = parse_bank_file(account_xlsx_bytes, "test.xlsx", "Hector", MONTH, YEAR)
         records = df_to_records(df)
-        expected_keys = {"user", "month", "year", "date", "description",
-                         "amount", "source", "category", "reasoning"}
+        expected_keys = {
+            "user",
+            "month",
+            "year",
+            "date",
+            "description",
+            "amount",
+            "source",
+            "category",
+            "reasoning",
+        }
         assert set(records[0].keys()) == expected_keys
 
     def test_record_count_matches_df(self, account_xlsx_bytes: bytes) -> None:
@@ -239,22 +300,22 @@ class TestDfToRecords:
 # parse_bank_file_bulk (multi-month parsing)
 # ---------------------------------------------------------------------------
 
+
 class TestParseBankFileBulk:
-    def test_returns_all_rows_no_month_filter(self, multi_month_xlsx_bytes: bytes) -> None:
+    def test_returns_all_rows_no_month_filter(
+        self, multi_month_xlsx_bytes: bytes
+    ) -> None:
         """Bulk parser should return rows from ALL months, not filter to a single month."""
-        from budget.importer import parse_bank_file_bulk
         df, fmt = parse_bank_file_bulk(multi_month_xlsx_bytes, "multi.xlsx", "Hector")
         # 3 Jan + 3 Feb + 4 Mar = 10 total
         assert len(df) == 10
 
     def test_returns_bulk_format(self, multi_month_xlsx_bytes: bytes) -> None:
-        from budget.importer import parse_bank_file_bulk
         _, fmt = parse_bank_file_bulk(multi_month_xlsx_bytes, "multi.xlsx", "Hector")
         assert fmt == "account"
 
     def test_month_year_derived_from_date(self, multi_month_xlsx_bytes: bytes) -> None:
         """Month and year should be extracted from each row's date."""
-        from budget.importer import parse_bank_file_bulk
         df, _ = parse_bank_file_bulk(multi_month_xlsx_bytes, "multi.xlsx", "Hector")
 
         # Check that we have rows from 3 different months
@@ -269,7 +330,6 @@ class TestParseBankFileBulk:
 
     def test_january_transactions(self, multi_month_xlsx_bytes: bytes) -> None:
         """Verify January transactions are correctly parsed."""
-        from budget.importer import parse_bank_file_bulk
         df, _ = parse_bank_file_bulk(multi_month_xlsx_bytes, "multi.xlsx", "Hector")
         jan_df = df[df["month"] == 1]
         assert len(jan_df) == 3
@@ -277,7 +337,6 @@ class TestParseBankFileBulk:
 
     def test_february_transactions(self, multi_month_xlsx_bytes: bytes) -> None:
         """Verify February transactions are correctly parsed."""
-        from budget.importer import parse_bank_file_bulk
         df, _ = parse_bank_file_bulk(multi_month_xlsx_bytes, "multi.xlsx", "Hector")
         feb_df = df[df["month"] == 2]
         assert len(feb_df) == 3
@@ -285,7 +344,6 @@ class TestParseBankFileBulk:
 
     def test_march_transactions(self, multi_month_xlsx_bytes: bytes) -> None:
         """Verify March transactions are correctly parsed."""
-        from budget.importer import parse_bank_file_bulk
         df, _ = parse_bank_file_bulk(multi_month_xlsx_bytes, "multi.xlsx", "Hector")
         mar_df = df[df["month"] == 3]
         assert len(mar_df) == 4
@@ -293,19 +351,16 @@ class TestParseBankFileBulk:
 
     def test_user_assigned(self, multi_month_xlsx_bytes: bytes) -> None:
         """User should be assigned to all rows."""
-        from budget.importer import parse_bank_file_bulk
         df, _ = parse_bank_file_bulk(multi_month_xlsx_bytes, "multi.xlsx", "Laerke")
         assert (df["user"] == "Laerke").all()
 
     def test_category_from_rules(self, multi_month_xlsx_bytes: bytes) -> None:
         """No rules match any description in multi_month_xlsx_bytes, so all stay uncategorized."""
-        from budget.importer import parse_bank_file_bulk
         df, _ = parse_bank_file_bulk(multi_month_xlsx_bytes, "multi.xlsx", "Hector")
         assert (df["category"] == "uncategorized").all()
 
     def test_date_is_iso_string(self, multi_month_xlsx_bytes: bytes) -> None:
         """Dates should be converted to ISO format strings (YYYY-MM-DD)."""
-        from budget.importer import parse_bank_file_bulk
         df, _ = parse_bank_file_bulk(multi_month_xlsx_bytes, "multi.xlsx", "Hector")
         # Spot check: first January entry
         jan_df = df[df["month"] == 1]
@@ -313,13 +368,22 @@ class TestParseBankFileBulk:
 
     def test_empty_file_returns_empty_df(self) -> None:
         """Empty file should return empty DataFrame."""
-        from budget.importer import parse_bank_file_bulk
         wb = openpyxl.Workbook()
         ws = wb.active
         for _ in range(10):
             ws.append([""] * 5)
-        ws.append(["Fecha de operación", "Fecha valor", "Concepto", "Importe",
-                   "Divisa", "Saldo", "Nº mov", "Oficina"])
+        ws.append(
+            [
+                "Fecha de operación",
+                "Fecha valor",
+                "Concepto",
+                "Importe",
+                "Divisa",
+                "Saldo",
+                "Nº mov",
+                "Oficina",
+            ]
+        )
         buf = io.BytesIO()
         wb.save(buf)
 
@@ -328,17 +392,36 @@ class TestParseBankFileBulk:
 
     def test_dedup_drops_duplicate_within_file(self) -> None:
         """Duplicates within the file should be dropped."""
-        from budget.importer import parse_bank_file_bulk
         wb = openpyxl.Workbook()
         ws = wb.active
         for _ in range(10):
             ws.append([""] * 5)
-        ws.append(["Fecha de operación", "Fecha valor", "Concepto", "Importe",
-                   "Divisa", "Saldo", "Nº mov", "Oficina"])
+        ws.append(
+            [
+                "Fecha de operación",
+                "Fecha valor",
+                "Concepto",
+                "Importe",
+                "Divisa",
+                "Saldo",
+                "Nº mov",
+                "Oficina",
+            ]
+        )
         # Same row twice
         for _ in range(2):
-            ws.append(["05/03/2026", "05/03/2026", "Duplicate", "-10,00", "EUR",
-                       "990,00", "1", "001"])
+            ws.append(
+                [
+                    "05/03/2026",
+                    "05/03/2026",
+                    "Duplicate",
+                    "-10,00",
+                    "EUR",
+                    "990,00",
+                    "1",
+                    "001",
+                ]
+            )
         buf = io.BytesIO()
         wb.save(buf)
 
@@ -347,16 +430,47 @@ class TestParseBankFileBulk:
 
     def test_cross_year_file(self) -> None:
         """File spanning multiple years should be parsed correctly."""
-        from budget.importer import parse_bank_file_bulk
         wb = openpyxl.Workbook()
         ws = wb.active
         for _ in range(10):
             ws.append([""] * 5)
-        ws.append(["Fecha de operación", "Fecha valor", "Concepto", "Importe",
-                   "Divisa", "Saldo", "Nº mov", "Oficina"])
+        ws.append(
+            [
+                "Fecha de operación",
+                "Fecha valor",
+                "Concepto",
+                "Importe",
+                "Divisa",
+                "Saldo",
+                "Nº mov",
+                "Oficina",
+            ]
+        )
         # December 2025 + January 2026
-        ws.append(["15/12/2025", "15/12/2025", "Dec transaction", "-50,00", "EUR", "1000,00", "1", "001"])
-        ws.append(["05/01/2026", "05/01/2026", "Jan transaction", "-30,00", "EUR", "970,00", "2", "001"])
+        ws.append(
+            [
+                "15/12/2025",
+                "15/12/2025",
+                "Dec transaction",
+                "-50,00",
+                "EUR",
+                "1000,00",
+                "1",
+                "001",
+            ]
+        )
+        ws.append(
+            [
+                "05/01/2026",
+                "05/01/2026",
+                "Jan transaction",
+                "-30,00",
+                "EUR",
+                "970,00",
+                "2",
+                "001",
+            ]
+        )
         buf = io.BytesIO()
         wb.save(buf)
 
@@ -375,7 +489,6 @@ class TestParseBankFileBulk:
 
     def test_unrecognised_format_raises_error(self) -> None:
         """Unrecognised file format should raise ValueError."""
-        from budget.importer import parse_bank_file_bulk
         wb = openpyxl.Workbook()
         ws = wb.active
         for _ in range(10):

@@ -1,12 +1,13 @@
 """
 Page 1 — Upload bank XLS file for the active user.
 """
+
 import calendar
 
 import pandas as pd
 import streamlit as st
 
-from budget import db, importer, calculator
+from budget import calculator, db, importer
 
 # Guard: require login
 if not st.session_state.get("authenticated"):
@@ -73,12 +74,12 @@ if uploaded is not None:
         st.stop()
 
     # --- Preview ---
-    st.success(
-        f"✅ Detected format: **{fmt}** — Found **{len(df)}** transaction(s)"
-    )
+    st.success(f"✅ Detected format: **{fmt}** — Found **{len(df)}** transaction(s)")
     st.subheader("Preview (first 20 rows)")
 
-    preview = df[["date", "description", "amount", "source", "category"]].head(20).copy()
+    preview = (
+        df[["date", "description", "amount", "source", "category"]].head(20).copy()
+    )
     preview.columns = ["Date", "Description", "Amount (€)", "Source", "Category"]
     st.dataframe(preview, use_container_width=True, hide_index=True)
 
@@ -123,7 +124,9 @@ with st.expander("📦 Bulk Upload — Multiple Months", expanded=False):
 
     if bulk_uploaded is not None:
         if bulk_uploaded.name.lower().endswith(".csv"):
-            st.error("❌ CSV bulk import is not supported. Use single-month upload for CSV files.")
+            st.error(
+                "❌ CSV bulk import is not supported. Use single-month upload for CSV files."
+            )
             st.stop()
 
         bulk_bytes = bulk_uploaded.read()
@@ -174,13 +177,31 @@ with st.expander("📦 Bulk Upload — Multiple Months", expanded=False):
         )
         st.subheader("Preview (first 30 rows, sorted by date)")
 
-        preview_bulk = bulk_df_display[["date", "month_name", "description", "amount", "source", "category"]].head(30).copy()
-        preview_bulk.columns = ["Date", "Month", "Description", "Amount (€)", "Source", "Category"]
+        preview_bulk = (
+            bulk_df_display[
+                ["date", "month_name", "description", "amount", "source", "category"]
+            ]
+            .head(30)
+            .copy()
+        )
+        preview_bulk.columns = [
+            "Date",
+            "Month",
+            "Description",
+            "Amount (€)",
+            "Source",
+            "Category",
+        ]
         st.dataframe(preview_bulk, use_container_width=True, hide_index=True)
 
         # --- Confirm import ---
         st.divider()
-        if st.button("✅ Confirm Bulk Import", type="primary", use_container_width=True, key="confirm_bulk"):
+        if st.button(
+            "✅ Confirm Bulk Import",
+            type="primary",
+            use_container_width=True,
+            key="confirm_bulk",
+        ):
             with st.spinner("Saving to database…"):
                 # Ensure each detected month exists
                 for m, y, _ in unique_months:
@@ -195,4 +216,6 @@ with st.expander("📦 Bulk Upload — Multiple Months", expanded=False):
                 f"across {len(unique_months)} month(s)."
             )
             months_list = ", ".join([f"{name} {y}" for _, y, name in unique_months])
-            st.info(f"👉 Go to **Transactions** to categorise them. Months imported: {months_list}")
+            st.info(
+                f"👉 Go to **Transactions** to categorise them. Months imported: {months_list}"
+            )

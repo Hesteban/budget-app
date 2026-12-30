@@ -25,6 +25,12 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked
 
+      - name: Run Ruff lint
+        run: uv run ruff check .
+
+      - name: Run Ruff format check
+        run: uv run ruff format --check .
+
       - name: Run pytest
         env:
           APP_ENV: test        # activates FakeRepository; no Supabase creds needed

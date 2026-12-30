@@ -5,6 +5,7 @@ Imported by:
   - tests/conftest.py  (pytest fixtures)
   - main.py            (seeds FakeRepository when APP_ENV=test)
 """
+
 from __future__ import annotations
 
 MONTH = 3

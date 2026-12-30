@@ -9,7 +9,7 @@ A Streamlit-based shared expense tracker for two users (Laerke and Hector). It i
 ## Documentation
 
 - `docs/README.md` — Documentation index and change-record workflow.
-- `docs/STANDARDS.md` — Proposed engineering standards; the uv standards are active, and the Ruff standards become active through their separate rollout.
+- `docs/STANDARDS.md` — Active engineering standards for tooling, dependency management, code quality, testing, CI, and documentation.
 - `docs/SPEC.md` — Planned living product specification; it has not been created yet.
 - `docs/changes/<change-name>/` — Accepted change requirements and plans. Implemented plans are historical records, not current specifications.
 - `plans/` — Ignored local drafts only; never treat these files as authoritative project context.
@@ -47,6 +47,19 @@ APP_ENV=test uv run pytest tests/e2e/ -v -m e2e
 ```
 
 Run e2e tests whenever a Streamlit page is added or changed — unit tests only cover business logic and won't catch UI-level regressions. Start the app in test mode in one terminal, then run the e2e suite in another.
+
+### Code quality
+```bash
+# Apply safe lint fixes and formatting locally
+uv run ruff check --fix .
+uv run ruff format .
+
+# Verify without modifying files
+uv run ruff check .
+uv run ruff format --check .
+```
+
+CI enforces both read-only checks.
 
 ## Architecture
 

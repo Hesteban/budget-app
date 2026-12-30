@@ -2,6 +2,7 @@
 Unit tests for budget/csv_importers.py and the CSV dispatch path in
 budget/importer.py (parse_bank_file with .csv extension).
 """
+
 from __future__ import annotations
 
 import pandas as pd
@@ -18,24 +19,39 @@ from budget.importer import (
     parse_bank_file_bulk,
 )
 
-
 # ---------------------------------------------------------------------------
 # TradeBankCSV.can_parse
 # ---------------------------------------------------------------------------
 
+
 class TestTradeBankCanParse:
     def test_matches_tradebank_columns(self) -> None:
-        df = pd.DataFrame(columns=[
-            "datetime", "date", "account_type", "category", "type",
-            "amount", "currency", "description", "transaction_id",
-        ])
+        df = pd.DataFrame(
+            columns=[
+                "datetime",
+                "date",
+                "account_type",
+                "category",
+                "type",
+                "amount",
+                "currency",
+                "description",
+                "transaction_id",
+            ]
+        )
         assert TradeBankCSV().can_parse(df) is True
 
     def test_matches_with_extra_columns(self) -> None:
-        df = pd.DataFrame(columns=[
-            "date", "category", "type", "amount",
-            "extra_col_a", "extra_col_b",
-        ])
+        df = pd.DataFrame(
+            columns=[
+                "date",
+                "category",
+                "type",
+                "amount",
+                "extra_col_a",
+                "extra_col_b",
+            ]
+        )
         assert TradeBankCSV().can_parse(df) is True
 
     def test_case_insensitive_column_match(self) -> None:
@@ -67,35 +83,50 @@ class TestTradeBankCanParse:
 # TradeBankCSV.parse
 # ---------------------------------------------------------------------------
 
+
 class TestTradeBankParse:
     def _make_raw_df(self) -> pd.DataFrame:
         """Mixed CSV content: TRADING, CASH/non-card, CASH+card."""
-        return pd.DataFrame([
-            {
-                "datetime": "2026-06-04T14:51:27Z", "date": "2026-06-04",
-                "category": "CASH", "type": "CARD_TRANSACTION",
-                "amount": "-130.550000", "name": "AHORRAMAS",
-                "description": "AHORRAMAS",
-            },
-            {
-                "datetime": "2026-06-04T14:51:28Z", "date": "2026-06-04",
-                "category": "TRADING", "type": "BUY",
-                "amount": "-100.00", "name": "Some Fund",
-                "description": "Savings plan",
-            },
-            {
-                "datetime": "2026-06-05T08:18:52Z", "date": "2026-06-05",
-                "category": "CASH", "type": "TRANSFER_INBOUND",
-                "amount": "6000.000000", "name": "HECTOR",
-                "description": "Transfer in",
-            },
-            {
-                "datetime": "2026-06-17T11:28:34Z", "date": "2026-06-17",
-                "category": "CASH", "type": "CARD_TRANSACTION",
-                "amount": "-2.500000", "name": "CHIRINGUITO",
-                "description": "CHIRINGUITO",
-            },
-        ])
+        return pd.DataFrame(
+            [
+                {
+                    "datetime": "2026-06-04T14:51:27Z",
+                    "date": "2026-06-04",
+                    "category": "CASH",
+                    "type": "CARD_TRANSACTION",
+                    "amount": "-130.550000",
+                    "name": "AHORRAMAS",
+                    "description": "AHORRAMAS",
+                },
+                {
+                    "datetime": "2026-06-04T14:51:28Z",
+                    "date": "2026-06-04",
+                    "category": "TRADING",
+                    "type": "BUY",
+                    "amount": "-100.00",
+                    "name": "Some Fund",
+                    "description": "Savings plan",
+                },
+                {
+                    "datetime": "2026-06-05T08:18:52Z",
+                    "date": "2026-06-05",
+                    "category": "CASH",
+                    "type": "TRANSFER_INBOUND",
+                    "amount": "6000.000000",
+                    "name": "HECTOR",
+                    "description": "Transfer in",
+                },
+                {
+                    "datetime": "2026-06-17T11:28:34Z",
+                    "date": "2026-06-17",
+                    "category": "CASH",
+                    "type": "CARD_TRANSACTION",
+                    "amount": "-2.500000",
+                    "name": "CHIRINGUITO",
+                    "description": "CHIRINGUITO",
+                },
+            ]
+        )
 
     def test_output_columns(self) -> None:
         df = TradeBankCSV().parse(self._make_raw_df())
@@ -124,46 +155,79 @@ class TestTradeBankParse:
 
     def test_dates_are_date_objects(self) -> None:
         from datetime import date
+
         df = TradeBankCSV().parse(self._make_raw_df())
         assert df["date"].iloc[0] == date(2026, 6, 4)
         assert df["date"].iloc[1] == date(2026, 6, 17)
 
     def test_description_falls_back_to_name(self) -> None:
-        raw = pd.DataFrame([{
-            "date": "2026-06-04", "category": "CASH",
-            "type": "CARD_TRANSACTION", "amount": "-10.0",
-            "name": "MERCHANT NAME", "description": "",
-        }])
+        raw = pd.DataFrame(
+            [
+                {
+                    "date": "2026-06-04",
+                    "category": "CASH",
+                    "type": "CARD_TRANSACTION",
+                    "amount": "-10.0",
+                    "name": "MERCHANT NAME",
+                    "description": "",
+                }
+            ]
+        )
         df = TradeBankCSV().parse(raw)
         assert df["description"].iloc[0] == "MERCHANT NAME"
 
     def test_description_prefers_existing_value(self) -> None:
-        raw = pd.DataFrame([{
-            "date": "2026-06-04", "category": "CASH",
-            "type": "CARD_TRANSACTION", "amount": "-10.0",
-            "name": "MERCHANT NAME", "description": "Long narrative text",
-        }])
+        raw = pd.DataFrame(
+            [
+                {
+                    "date": "2026-06-04",
+                    "category": "CASH",
+                    "type": "CARD_TRANSACTION",
+                    "amount": "-10.0",
+                    "name": "MERCHANT NAME",
+                    "description": "Long narrative text",
+                }
+            ]
+        )
         df = TradeBankCSV().parse(raw)
         assert df["description"].iloc[0] == "Long narrative text"
 
     def test_description_defaults_to_empty_when_no_name_or_description(self) -> None:
-        raw = pd.DataFrame([{
-            "date": "2026-06-04", "category": "CASH",
-            "type": "CARD_TRANSACTION", "amount": "-10.0",
-        }])
+        raw = pd.DataFrame(
+            [
+                {
+                    "date": "2026-06-04",
+                    "category": "CASH",
+                    "type": "CARD_TRANSACTION",
+                    "amount": "-10.0",
+                }
+            ]
+        )
         df = TradeBankCSV().parse(raw)
         assert df["description"].iloc[0] == ""
         assert len(df) == 1
 
     def test_drops_rows_with_null_amount(self) -> None:
-        raw = pd.DataFrame([
-            {"date": "2026-06-04", "category": "CASH",
-             "type": "CARD_TRANSACTION", "amount": "-10.0",
-             "name": "OK", "description": "OK"},
-            {"date": "2026-06-05", "category": "CASH",
-             "type": "CARD_TRANSACTION", "amount": None,
-             "name": "BAD", "description": "BAD"},
-        ])
+        raw = pd.DataFrame(
+            [
+                {
+                    "date": "2026-06-04",
+                    "category": "CASH",
+                    "type": "CARD_TRANSACTION",
+                    "amount": "-10.0",
+                    "name": "OK",
+                    "description": "OK",
+                },
+                {
+                    "date": "2026-06-05",
+                    "category": "CASH",
+                    "type": "CARD_TRANSACTION",
+                    "amount": None,
+                    "name": "BAD",
+                    "description": "BAD",
+                },
+            ]
+        )
         df = TradeBankCSV().parse(raw)
         assert len(df) == 1
 
@@ -175,11 +239,18 @@ class TestTradeBankParse:
 # detect_csv_parser (registry dispatch)
 # ---------------------------------------------------------------------------
 
+
 class TestDetectCSVParser:
     def test_returns_tradebank_parser(self) -> None:
-        df = pd.DataFrame(columns=[
-            "date", "category", "type", "amount", "description",
-        ])
+        df = pd.DataFrame(
+            columns=[
+                "date",
+                "category",
+                "type",
+                "amount",
+                "description",
+            ]
+        )
         parser = detect_csv_parser(df)
         assert isinstance(parser, TradeBankCSV)
 
@@ -196,10 +267,9 @@ class TestDetectCSVParser:
 # parse_bank_file — CSV dispatch (end-to-end)
 # ---------------------------------------------------------------------------
 
+
 class TestParseBankFileCSV:
-    def test_dispatches_csv_path(
-        self, tradebank_csv_bytes: bytes
-    ) -> None:
+    def test_dispatches_csv_path(self, tradebank_csv_bytes: bytes) -> None:
         df, fmt = parse_bank_file(
             tradebank_csv_bytes, "new_bank.csv", "Hector", 6, 2026
         )
@@ -208,9 +278,7 @@ class TestParseBankFileCSV:
     def test_returns_only_card_transaction_rows(
         self, tradebank_csv_bytes: bytes
     ) -> None:
-        df, _ = parse_bank_file(
-            tradebank_csv_bytes, "new_bank.csv", "Hector", 6, 2026
-        )
+        df, _ = parse_bank_file(tradebank_csv_bytes, "new_bank.csv", "Hector", 6, 2026)
         # 11 CARD_TRANSACTION rows in new_bank.csv (June 2026)
         assert len(df) == 11
 
@@ -232,24 +300,18 @@ class TestParseBankFileCSV:
         assert len(df) == 1
 
     def test_user_assigned(self, tradebank_csv_bytes: bytes) -> None:
-        df, _ = parse_bank_file(
-            tradebank_csv_bytes, "new_bank.csv", "Laerke", 6, 2026
-        )
+        df, _ = parse_bank_file(tradebank_csv_bytes, "new_bank.csv", "Laerke", 6, 2026)
         assert (df["user"] == "Laerke").all()
 
     def test_source_is_card(self, tradebank_csv_bytes: bytes) -> None:
-        df, _ = parse_bank_file(
-            tradebank_csv_bytes, "new_bank.csv", "Hector", 6, 2026
-        )
+        df, _ = parse_bank_file(tradebank_csv_bytes, "new_bank.csv", "Hector", 6, 2026)
         assert (df["source"] == "card").all()
 
     def test_rule_categorizes_dia_row_as_common(
         self, tradebank_csv_bytes: bytes
     ) -> None:
         # First CARD_TRANSACTION row is MP**DIA 18128 — matches Rule("dia").
-        df, _ = parse_bank_file(
-            tradebank_csv_bytes, "new_bank.csv", "Hector", 6, 2026
-        )
+        df, _ = parse_bank_file(tradebank_csv_bytes, "new_bank.csv", "Hector", 6, 2026)
         dia_rows = df[df["description"].str.contains("DIA", case=False)]
         assert len(dia_rows) > 0
         assert (dia_rows["category"] == "common").all()
@@ -258,22 +320,16 @@ class TestParseBankFileCSV:
     def test_uncategorized_rows_have_empty_reasoning(
         self, tradebank_csv_bytes: bytes
     ) -> None:
-        df, _ = parse_bank_file(
-            tradebank_csv_bytes, "new_bank.csv", "Hector", 6, 2026
-        )
+        df, _ = parse_bank_file(tradebank_csv_bytes, "new_bank.csv", "Hector", 6, 2026)
         uncategorized = df[df["category"] == "uncategorized"]
         assert (uncategorized["reasoning"] == "").all()
 
     def test_date_is_iso_string(self, tradebank_csv_bytes: bytes) -> None:
-        df, _ = parse_bank_file(
-            tradebank_csv_bytes, "new_bank.csv", "Hector", 6, 2026
-        )
+        df, _ = parse_bank_file(tradebank_csv_bytes, "new_bank.csv", "Hector", 6, 2026)
         assert df["date"].iloc[0] == "2026-06-04"
 
     def test_amounts_negative(self, tradebank_csv_bytes: bytes) -> None:
-        df, _ = parse_bank_file(
-            tradebank_csv_bytes, "new_bank.csv", "Hector", 6, 2026
-        )
+        df, _ = parse_bank_file(tradebank_csv_bytes, "new_bank.csv", "Hector", 6, 2026)
         assert (df["amount"] < 0).all()
 
     def test_dedup_drops_duplicate_rows(
@@ -281,9 +337,11 @@ class TestParseBankFileCSV:
     ) -> None:
         # Append an exact duplicate of the first row.
         from budget.importer import load_csv
+
         raw = load_csv(tradebank_csv_simple_bytes)
         duplicated = pd.concat([raw, raw.head(1)], ignore_index=True)
         import io
+
         buf = io.BytesIO()
         duplicated.to_csv(buf, index=False)
         df, _ = parse_bank_file(buf.getvalue(), "dup.csv", "Hector", 6, 2026)
@@ -300,29 +358,32 @@ class TestParseBankFileCSV:
 # parse_bank_file_bulk — CSV explicitly not supported
 # ---------------------------------------------------------------------------
 
+
 class TestParseBankFileBulkCSV:
-    def test_csv_bulk_raises_not_implemented(
-        self, tradebank_csv_bytes: bytes
-    ) -> None:
+    def test_csv_bulk_raises_not_implemented(self, tradebank_csv_bytes: bytes) -> None:
         with pytest.raises(NotImplementedError, match="CSV bulk"):
-            parse_bank_file_bulk(
-                tradebank_csv_bytes, "new_bank.csv", "Hector"
-            )
+            parse_bank_file_bulk(tradebank_csv_bytes, "new_bank.csv", "Hector")
 
 
 # ---------------------------------------------------------------------------
 # df_to_records works for CSV output
 # ---------------------------------------------------------------------------
 
+
 class TestDfToRecordsCSV:
-    def test_csv_records_have_expected_keys(
-        self, tradebank_csv_bytes: bytes
-    ) -> None:
-        df, _ = parse_bank_file(
-            tradebank_csv_bytes, "new_bank.csv", "Hector", 6, 2026
-        )
+    def test_csv_records_have_expected_keys(self, tradebank_csv_bytes: bytes) -> None:
+        df, _ = parse_bank_file(tradebank_csv_bytes, "new_bank.csv", "Hector", 6, 2026)
         records = df_to_records(df)
-        expected = {"user", "month", "year", "date", "description",
-                    "amount", "source", "category", "reasoning"}
+        expected = {
+            "user",
+            "month",
+            "year",
+            "date",
+            "description",
+            "amount",
+            "source",
+            "category",
+            "reasoning",
+        }
         assert set(records[0].keys()) == expected
         assert all(r["source"] == "card" for r in records)

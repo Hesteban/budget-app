@@ -6,6 +6,7 @@ Concrete parsers are listed in `CSV_PARSERS` (registry); adding a new bank
 is as simple as writing a new class and appending it to the registry — no
 edits to `importer.py` required.
 """
+
 from __future__ import annotations
 
 from typing import Protocol, runtime_checkable
@@ -72,7 +73,9 @@ class TradeBankCSV:
         if "description" not in df.columns:
             df["description"] = df["name"] if "name" in df.columns else ""
         elif "name" in df.columns:
-            mask = df["description"].isna() | (df["description"].astype(str).str.strip() == "")
+            mask = df["description"].isna() | (
+                df["description"].astype(str).str.strip() == ""
+            )
             df.loc[mask, "description"] = df.loc[mask, "name"]
 
         df["description"] = df["description"].fillna("").astype(str).str.strip()
@@ -100,6 +103,4 @@ def detect_csv_parser(df: pd.DataFrame) -> CSVParser:
     for parser in CSV_PARSERS:
         if parser.can_parse(df):
             return parser
-    raise ValueError(
-        f"Unrecognised CSV format. Detected columns: {list(df.columns)}"
-    )
+    raise ValueError(f"Unrecognised CSV format. Detected columns: {list(df.columns)}")

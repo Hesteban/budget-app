@@ -8,12 +8,13 @@ so no real Supabase credentials are needed during testing.
 All pages and calculator.py call the module-level functions as before —
 zero changes needed in callers (Option B delegation pattern).
 """
+
 from __future__ import annotations
 
 import os
 
 import streamlit as st
-from supabase import create_client, Client
+from supabase import Client, create_client
 
 from budget.budget_repository import BudgetRepository
 from budget.fake_repository import FakeRepository
@@ -42,7 +43,8 @@ class SupabaseRepository:
         self, month: int, year: int, user: str | None = None
     ) -> list[dict]:
         query = (
-            self._client().table("transactions")
+            self._client()
+            .table("transactions")
             .select("*")
             .eq("month", month)
             .eq("year", year)
@@ -69,9 +71,9 @@ class SupabaseRepository:
             payload = {"category": item["category"]}
             if "reasoning" in item:
                 payload["reasoning"] = item["reasoning"][:300]
-            self._client().table("transactions").update(
-                payload
-            ).eq("id", item["id"]).execute()
+            self._client().table("transactions").update(payload).eq(
+                "id", item["id"]
+            ).execute()
 
     def update_transaction_description(self, tx_id: str, description: str) -> None:
         self._client().table("transactions").update({"description": description}).eq(
@@ -90,7 +92,9 @@ class SupabaseRepository:
 
     # --- Fixed Expenses ---
 
-    def get_fixed_expenses(self, user: str | None = None, year: int | None = None) -> list[dict]:
+    def get_fixed_expenses(
+        self, user: str | None = None, year: int | None = None
+    ) -> list[dict]:
         query = self._client().table("fixed_expenses").select("*").order("name")
         if user:
             query = query.eq("user", user)
@@ -102,9 +106,7 @@ class SupabaseRepository:
         self._client().table("fixed_expenses").upsert(row).execute()
 
     def delete_fixed_expense(self, expense_id: str) -> None:
-        self._client().table("fixed_expenses").delete().eq(
-            "id", expense_id
-        ).execute()
+        self._client().table("fixed_expenses").delete().eq("id", expense_id).execute()
 
     def toggle_fixed_expense(self, expense_id: str, active: bool) -> None:
         self._client().table("fixed_expenses").update({"active": active}).eq(
@@ -112,7 +114,14 @@ class SupabaseRepository:
         ).execute()
 
     def copy_fixed_expenses_year(self, from_year: int, to_year: int) -> None:
-        rows = self._client().table("fixed_expenses").select("*").eq("year", from_year).execute().data
+        rows = (
+            self._client()
+            .table("fixed_expenses")
+            .select("*")
+            .eq("year", from_year)
+            .execute()
+            .data
+        )
         for row in rows:
             row.pop("id", None)
             row["year"] = to_year
@@ -130,9 +139,7 @@ class SupabaseRepository:
         self._client().table("direct_expenses").upsert(row).execute()
 
     def delete_direct_expense(self, expense_id: str) -> None:
-        self._client().table("direct_expenses").delete().eq(
-            "id", expense_id
-        ).execute()
+        self._client().table("direct_expenses").delete().eq("id", expense_id).execute()
 
     # --- Monthly Summary ---
 
@@ -167,13 +174,7 @@ class SupabaseRepository:
     # --- Helpers ---
 
     def months_with_data(self) -> list[dict]:
-        rows = (
-            self._client()
-            .table("transactions")
-            .select("month,year")
-            .execute()
-            .data
-        )
+        rows = self._client().table("transactions").select("month,year").execute().data
         seen: set[tuple[int, int]] = set()
         result: list[dict] = []
         for r in rows:
@@ -202,7 +203,8 @@ class SupabaseRepository:
 
     def get_monthly_report(self, month: int, year: int) -> str | None:
         result = (
-            self._client().table("monthly_reports")
+            self._client()
+            .table("monthly_reports")
             .select("content")
             .eq("month", month)
             .eq("year", year)
@@ -222,7 +224,6 @@ class SupabaseRepository:
             {"month": month, "year": year, "content": content},
             on_conflict="month,year",
         ).execute()
-
 
 
 # Repository factory
@@ -259,6 +260,7 @@ def reset_fake_repo() -> None:
 # Module-level API — delegates to get_repo() (Option B)
 # Pages and calculator.py call these directly; no changes needed there.
 # ---------------------------------------------------------------------------
+
 
 def get_transactions(month: int, year: int, user: str | None = None) -> list[dict]:
     return get_repo().get_transactions(month, year, user)

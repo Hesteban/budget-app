@@ -1,6 +1,7 @@
 """
 Page 6 — AI Chat Assistant: conversational interface over budget data.
 """
+
 import streamlit as st
 
 from budget.agents.ai_assistant import stream_response

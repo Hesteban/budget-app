@@ -1,6 +1,7 @@
 """
 Unit tests for budget.db.bulk_update_categories
 """
+
 from __future__ import annotations
 
 from unittest.mock import patch
@@ -9,7 +10,13 @@ import pytest
 
 from budget import db
 from budget.fake_repository import FakeRepository
-from tests.seed_data import HECTOR_TRANSACTIONS, LAERKE_TRANSACTIONS, make_tx, MONTH, YEAR
+from tests.seed_data import (
+    HECTOR_TRANSACTIONS,
+    LAERKE_TRANSACTIONS,
+    MONTH,
+    YEAR,
+    make_tx,
+)
 
 
 @pytest.fixture()

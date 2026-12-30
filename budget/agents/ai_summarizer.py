@@ -4,6 +4,7 @@ LLM-based monthly spending summary generator using the OpenAI Agents SDK.
 The agent receives a structured spending summary for a calendar month and produces
 a concise, friendly narrative report in English formatted as Markdown.
 """
+
 from __future__ import annotations
 
 from agents import Agent, Runner
@@ -11,7 +12,6 @@ from agents.tracing import trace
 
 import budget.db as db
 from budget.agents import _config
-
 
 _SYSTEM_PROMPT = """
 You are a household finance analyst for a two-person household (Laerke and Hector).
@@ -39,27 +39,35 @@ _agent = Agent(
 
 def _label(t: dict) -> str:
     """Return human-readable label, falls back to raw description if no reasoning."""
-    label = (t["description"] + '|' + t.get("reasoning")) if t.get("reasoning") else t["description"]
+    label = (
+        (t["description"] + "|" + t.get("reasoning"))
+        if t.get("reasoning")
+        else t["description"]
+    )
     return (label).strip()
 
 
 def generate_monthly_summary(month: int, year: int) -> str:
     """
     Generate a monthly spending summary narrative for the given month/year.
-    
+
     Fetches all transactions and structures them for the LLM,
     and returns a markdown-formatted spending narrative.
     """
     transactions = db.get_transactions(month, year)
 
     # Build structured data block for the prompt
-    common_tx = [t for t in transactions if t["category"] == "common" and t["amount"] < 0]
+    common_tx = [
+        t for t in transactions if t["category"] == "common" and t["amount"] < 0
+    ]
     laerke_personal = [
-        t for t in transactions
+        t
+        for t in transactions
         if t["user"] == "Laerke" and t["category"] == "personal" and t["amount"] < 0
     ]
     hector_personal = [
-        t for t in transactions
+        t
+        for t in transactions
         if t["user"] == "Hector" and t["category"] == "personal" and t["amount"] < 0
     ]
 
@@ -71,9 +79,7 @@ def generate_monthly_summary(month: int, year: int) -> str:
     laerke_total = sum(abs(t["amount"]) for t in laerke_personal)
     hector_total = sum(abs(t["amount"]) for t in hector_personal)
 
-    top_common = sorted(
-        common_tx, key=lambda t: abs(t["amount"]), reverse=True
-    )[:10]
+    top_common = sorted(common_tx, key=lambda t: abs(t["amount"]), reverse=True)[:10]
 
     prompt = f"""
 ## Month: {month}/{year}
@@ -105,14 +111,13 @@ def _format_list(items: list[dict], fields: list[str]) -> str:
     if not items:
         return "_(none)_"
     header = " | ".join(fields)
-    rows = "\n".join(
-        " | ".join(str(item.get(f, "")) for f in fields) for item in items
-    )
+    rows = "\n".join(" | ".join(str(item.get(f, "")) for f in fields) for item in items)
     return f"{header}\n{rows}"
 
 
 if __name__ == "__main__":
     from dotenv import load_dotenv
+
     load_dotenv(override=True)
     # Example usage — generate March 2026 summary from test data
     result = generate_monthly_summary(month=3, year=2026)

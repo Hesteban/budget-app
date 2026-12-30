@@ -1,8 +1,8 @@
 # Engineering Standards
 
-**Status:** Proposed
+**Status:** Active
 
-These are the target engineering requirements for the project. The uv migration has activated the dependency and command standards; the Ruff change will activate the formatting and linting gates. The standards remain proposed until the Ruff rollout is complete.
+These are the current engineering requirements for the project.
 
 ## Python and environment
 

@@ -19,7 +19,15 @@ dev = [
     "pytest>=8.0",
     "pytest-playwright>=0.5",
     "playwright>=1.44",
+    "ruff>=0.17,<0.18",
 ]
 
 [tool.uv]
 package = false
+
+[tool.ruff]
+target-version = "py311"
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]

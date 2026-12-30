@@ -1,6 +1,7 @@
 """
 Unit tests for budget.db.update_transaction_description
 """
+
 from __future__ import annotations
 
 from unittest.mock import patch
@@ -9,7 +10,13 @@ import pytest
 
 from budget import db
 from budget.fake_repository import FakeRepository
-from tests.seed_data import HECTOR_TRANSACTIONS, LAERKE_TRANSACTIONS, make_tx, MONTH, YEAR
+from tests.seed_data import (
+    HECTOR_TRANSACTIONS,
+    LAERKE_TRANSACTIONS,
+    MONTH,
+    YEAR,
+    make_tx,
+)
 
 
 @pytest.fixture()
@@ -28,7 +35,11 @@ class TestFakeRepositoryUpdateDescription:
 
         repo.update_transaction_description(original_id, "New Description")
 
-        updated = next(t for t in repo.get_transactions(MONTH, YEAR, user="Hector") if t["id"] == original_id)
+        updated = next(
+            t
+            for t in repo.get_transactions(MONTH, YEAR, user="Hector")
+            if t["id"] == original_id
+        )
         assert updated["description"] == "New Description"
 
     def test_does_not_change_other_fields(self, repo: FakeRepository) -> None:
@@ -38,7 +49,11 @@ class TestFakeRepositoryUpdateDescription:
 
         repo.update_transaction_description(original_id, "Changed Description")
 
-        updated = next(t for t in repo.get_transactions(MONTH, YEAR, user="Hector") if t["id"] == original_id)
+        updated = next(
+            t
+            for t in repo.get_transactions(MONTH, YEAR, user="Hector")
+            if t["id"] == original_id
+        )
         assert updated["amount"] == original["amount"]
         assert updated["date"] == original["date"]
         assert updated["category"] == original["category"]
@@ -59,5 +74,9 @@ class TestModuleLevelUpdateDescription:
         with patch("budget.db.get_repo", return_value=repo):
             db.update_transaction_description(original_id, "Module Level Update")
 
-        updated = next(t for t in repo.get_transactions(MONTH, YEAR, user="Hector") if t["id"] == original_id)
+        updated = next(
+            t
+            for t in repo.get_transactions(MONTH, YEAR, user="Hector")
+            if t["id"] == original_id
+        )
         assert updated["description"] == "Module Level Update"
